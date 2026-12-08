@@ -1,0 +1,11 @@
+{
+    "host": "127.0.0.1",
+    "port": 8765,
+    "open_browser": true,
+    "models_dir": "models",
+    "data_dir": "data",
+    "browse_roots": [
+        "..",
+        "~"
+    ]
+}

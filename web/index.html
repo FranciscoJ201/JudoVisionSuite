@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="suite-token" content="{{SUITE_TOKEN}}">
+  <title>JudoVisionSuite</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- ===== Top bar: brand, tool tabs, model picker, jobs ===== -->
+  <header class="topbar">
+    <div class="brand">Judo<span>Vision</span>Suite</div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="topbar-right">
+      <label class="model-picker" title="Model used by the current tool">
+        <span class="label">Model</span>
+        <select id="modelSelect"></select>
+        <span class="badge" id="modelTask"></span>
+        <button class="icon-btn" id="modelRefresh" title="Rescan models folder">⟳</button>
+      </label>
+      <button class="btn ghost" id="jobsBtn">Jobs <span class="pill" id="jobsCount">0</span></button>
+    </div>
+  </header>
+
+  <!-- ===== Tool area: each tool mounts into its own panel ===== -->
+  <main id="toolRoot"></main>
+
+  <!-- ===== Jobs drawer ===== -->
+  <aside class="drawer" id="jobsDrawer" hidden>
+    <div class="drawer-head">
+      <h3>Background jobs</h3>
+      <button class="icon-btn" id="jobsClose" title="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="jobsList"></div>
+  </aside>
+
+  <!-- ===== Toasts ===== -->
+  <div class="toasts" id="toasts"></div>
+
+  <!-- ===== Modal host (file picker, forms, confirms) ===== -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

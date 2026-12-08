@@ -1,0 +1,38 @@
+# JudoVisionSuite – keep only what is needed to run the software.
+# Everything below is created locally while using the suite and is rebuilt
+# automatically (the suite creates data/ and models/ when it starts).
+
+# ---- Your data and outputs (pose JSON, tracks, measurements, CSVs, renders,
+#      Labeler datasets, training runs, trash) ----
+data/
+
+# ---- Model weights (download them in the Models tab, or add your own) ----
+models/
+
+# ---- Ultralytics output folders created when YOLO runs from this folder ----
+runs/
+
+# ---- Unfinished downloads ----
+*.part
+
+# ---- Python caches / virtual environments ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# ---- Editor and OS files ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# ---- Local tool runtime (editor extension hooks, not part of the suite) ----
+.github/modernize/
+
+# ---- Logs and local secrets ----
+*.log
+.env
