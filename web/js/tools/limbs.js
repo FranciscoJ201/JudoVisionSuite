@@ -110,7 +110,7 @@ export default {
         h('span', { text: '[Click]' }), h('span', { text: 'Select fighter' }),
         h('span', { text: '[S]' }), h('span', { text: 'Save JSON' }),
         h('span', { text: '[Esc]' }), h('span', { text: 'Clear selection' })),
-      h('label.row', { title: 'Detection IDs are per-frame indices (as in the original), so a fighter can get a different ID after moving. With this on, the nearest fighter to the previous selection is selected automatically.' },
+      h('label.row', { title: 'Live detection IDs are per-frame indices, so a fighter can get a different ID after moving. With this on, the nearest fighter to the previous selection is selected automatically.' },
         followChk, 'Follow selected fighter between frames'),
       h('h4', { text: 'Current state' }), stateEl,
       h('h4', { text: 'Status' }), statusEl,

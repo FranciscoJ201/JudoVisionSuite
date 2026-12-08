@@ -155,7 +155,7 @@ def import_tracks(video_path, tracks_json_path):
     with open(tracks_json_path) as f:
         data = json.load(f)
     if not isinstance(data, dict) or not all(isinstance(v, list) for v in list(data.values())[:5]):
-        raise ValueError("Not a TopDownView tracks file (expected {frame: [{id, box, foot}, ...]}).")
+        raise ValueError("Not a tracks file (expected {frame: [{id, box, foot}, ...]}).")
     d = _video_dir(video_path)
     shutil.copyfile(tracks_json_path, os.path.join(d, "tracks.json"))
     with open(os.path.join(d, "meta.json"), "w") as f:

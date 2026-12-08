@@ -3,6 +3,89 @@
 Each entry lists the files changed and what changed. Fixes to behaviour inherited from the
 original projects are marked **[fix]**, with the original file named.
 
+## 2026-12-08: Works from a fresh download; no lab-specific names
+
+Goal: anyone can download the suite, run `pip install -r requirements.txt` and use it, without lab files or folders.
+
+### Changed
+- **New `requirements.txt`:** flask, ultralytics ≥ 8.4 (needed for the YOLO26 models in the Models tab),
+  opencv-python, numpy and requests.
+- **[fix] `backend/server.py` (`create_app`):** creates `data/` and `models/` at start. On a fresh download
+  (both are git-ignored), the file browser's data shortcut was missing, and the browser could fail to open,
+  because it starts in the data folder.
+- **Labels in the app:**
+  - Pose Viewer: **Repair IDs** (was "Repair AlphaPose IDs"). It and **3D view** are now hidden unless the
+    loaded file supports them; they were disabled for every YOLO file.
+  - Labeler: **Import dataset…** (was "Import CustomLabeler dataset…").
+  - The file browser's shortcut to the folder holding the suite shows that folder's real name (was "Alvarado Lab").
+  - Messages, tooltips and dialog titles no longer name AlphaPose, 2dTrack, TopDownView, CustomLabeler or
+    RevampedLimbCollection (`viewer.js`, `topdown.js`, `labeler.js`, `limbs.js`, `pose_viewer.py`, `topdown.py`).
+- **README:** written for any user, covering install, start, the Models tab and each tool by what it does.
+  It now includes a "Limb measurement method" section; the history moved to a short "Background" section.
+  `backend/__init__.py` and a `labeler.py` docstring no longer name lab folders.
+
+### Verified
+- **Clean copy test:** only the files git keeps (no `data/`, `models/` or lab files), started with no test
+  overrides. 10/10 OK: data and models folders created inside the copy, empty model list, catalogue,
+  download of two models, file-browser shortcuts, pose tracking, Limb Measurement reusing that tracking,
+  TopDown tracking, empty Labeler. In the browser, the first file dialog opens in the new data folder
+  with no console errors.
+- **Browser on existing data:** no old project names appear in any tab, and Repair IDs / 3D view are hidden
+  for a YOLO tracking file.
+- **Git:** only code and docs are tracked (35 files); no data or models were pushed.
+
+## 2026-12-08: One limb measurement method (RevampedLimbCollection) in both tabs
+
+Pose Viewer and Limb Measurement used to measure differently: 2dTrack's nose → **left ankle** in inches,
+with the scale from a separate calibration frame, against RevampedLimbCollection's nose → **ankle midpoint**
+in cm, from the measured frame. Pose Viewer files were never read by `CombineData.py`. Now there is one
+method, so the numbers from both tabs feed the stats pipeline the same way.
+
+### Changed
+- **New `backend/measure.py`:** the RevampedLimbCollection method moved out of `limbs.py`, unchanged.
+  It covers `get_base_foot_point`, `reference`, `save_measurement` (same keys plus `model`, `saved_at`, and
+  the new `detection_source` / `id_type`), `list_saved`, `output_root`, `video_name_of` and
+  `fighter_folder_name`. `check_layout` refuses keypoints that are not the 17-point YOLO layout.
+  `list_saved` now escapes the folder path for glob, so folders with `[`, `]` work.
+- **Pose Viewer** (`backend/tools/pose_viewer.py`, `web/js/tools/viewer.js`):
+  - Removed the inch-based **Calibrate** step, `calibrate()` and `/api/pose/calibrate`. Height is now in cm.
+    The scale is computed on the frame you're on, from the target's nose → ankle midpoint.
+  - The magenta reference line and live lengths in cm match Limb Measurement. The custom A–B line is now
+    yellow, so it isn't confused with the reference.
+  - **Save measurement (S)** writes the same file as Limb Measurement into the shared **Save to** folder
+    and asks before replacing. Files are named after the attached video, or the tracking file's video.
+  - Older inch files in `data/pose/measurements/` are left as they are.
+- **Limb Measurement** (`backend/tools/limbs.py`, `web/js/tools/limbs.js`):
+  - New `tracked_source()` and `/api/limbs/source`. If the suite has complete pose tracking of the video
+    (same video, every frame), its keypoints are used and no model runs. A new **Detections** box says
+    which source is used; **Detect live instead** switches to the model. With tracking, IDs are tracker IDs.
+  - `detect_frame` / `save_measurement` take `source` ("auto" / "live"), and a model is only needed for live.
+  - New `pose_viewer.detection_json_path()` and `people_on_frame()` helpers.
+- **Shared Save to folder** (`web/js/ui.js` `measureOutRoot` / `setMeasureOutRoot`, migrated from the old
+  Limbs-only setting), plus `measureReference()`, a display copy of the backend reference.
+
+### Verified
+- **API test on scratch data:** 19/19 OK.
+  - Both tabs save byte-for-byte the same JSON (apart from `saved_at`) for the same frame, fighter, ID
+    and height. The numbers match an independent re-implementation of `engine.py save_data` on the raw
+    keypoints.
+  - Tracked source used only for complete tracking; with no tracking and no model it asks for a model;
+    live still works.
+  - Range, missing-ID and replace checks.
+  - `CombineData.aggregate_and_merge_measurements` read the files from a scratch folder with a scratch
+    master CSV. Nothing was written in RevampedLimbCollection.
+- **Browser:**
+  - Pose Viewer shows the cm scale and reference line, and **S** saves.
+  - Limb Measurement says "Using pose tracking … no model runs", and its saved list shows the Pose Viewer save.
+
+### Noted, not changed
+- **Low-confidence keypoints:** the installed ultralytics (8.4.2) keeps coordinates for keypoints with
+  near-zero confidence, such as hidden ankles. Older versions set them to (0, 0). The method treats any
+  non-zero point as visible, as RevampedLimbCollection does, so a hidden ankle can enter the reference.
+  This affects the original tool and the suite equally. **Decision (2026-12-08): kept as the original**,
+  so measurements stay comparable with the existing RevampedLimbCollection data. `keypoints_confidence`
+  is still saved with every measurement, so a threshold can be applied later in the stats if needed.
+
 ## 2026-12-08: Limb Measurement shows detections while playing
 
 - **Bug:** pressing Play in Limb Measurement showed no skeletons. Detection was skipped during playback

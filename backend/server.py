@@ -35,6 +35,10 @@ def create_app(port):
     Returns:
         flask.Flask: Configured application.
     """
+    # A fresh download has no data/ or models/ folder yet (both are git-ignored):
+    # create them so the file browser and the Models tab work on first start.
+    for folder in (CONFIG["data_dir"], CONFIG["models_dir"]):
+        os.makedirs(folder, exist_ok=True)
     app = Flask(__name__, static_folder=WEB_DIR, static_url_path="/static")
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 

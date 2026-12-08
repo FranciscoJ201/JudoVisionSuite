@@ -1,0 +1,9 @@
+# JudoVisionSuite – Python packages
+# Install with:  pip install -r requirements.txt
+# (ultralytics also installs PyTorch; for GPU support install the PyTorch build
+#  for your machine first, see https://pytorch.org)
+flask>=2.2
+ultralytics>=8.4      # 8.4+ knows the YOLO26 models offered in the Models tab
+opencv-python>=4.8
+numpy>=1.24
+requests>=2.28

@@ -661,7 +661,7 @@ def run_import_dataset(job, src_root, include_videos=False):
 
     Args:
         job (Job): Background job.
-        src_root (str): Source dataset folder (e.g. judo_datasetDONTDELETE).
+        src_root (str): Source dataset folder (classes.txt + <video>/<pose|detect>/images|labels).
         include_videos (bool): Also copy ``videos/``.
 
     Returns:

@@ -17,11 +17,12 @@ def roots():
 
     Returns:
         list[dict]: ``{"label", "path"}`` entries (suite, its data folder,
-        Alvarado Lab, home, plus ``browse_roots`` from config.json).
+        the folder the suite is in (labelled with its own name), home, plus
+        ``browse_roots`` from config.json).
     """
     items = [
         ("JudoVisionSuite data", CONFIG["data_dir"]),
-        ("Alvarado Lab", os.path.dirname(SUITE_ROOT)),
+        (os.path.basename(os.path.dirname(SUITE_ROOT)) or "Parent folder", os.path.dirname(SUITE_ROOT)),
         ("Home", os.path.expanduser("~")),
     ]
     for p in CONFIG["browse_roots"]:

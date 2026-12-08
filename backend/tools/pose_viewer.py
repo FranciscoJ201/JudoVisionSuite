@@ -282,8 +282,8 @@ def _load(path):
     elif "image_id" in first and "keypoints" in first:
         fmt, frames = "alphapose", _normalize_alphapose(raw)
     else:
-        raise ValueError("Unrecognised JSON: expected 2dTrack YOLO records "
-                         "(frame_index/keypoints_xyz) or AlphaPose records (image_id/keypoints).")
+        raise ValueError("Unrecognised JSON: expected pose tracking records "
+                         "(frame_index / keypoints_xyz) made by the suite.")
     meta = {}
     meta_path = path[:-5] + META_SUFFIX if path.endswith(".json") else None
     if meta_path and os.path.exists(meta_path):
@@ -609,7 +609,7 @@ def run_repair(job, json_path, out_path=None):
     with open(json_path) as f:
         data = json.load(f)
     if not data or "image_id" not in data[0]:
-        raise ValueError("ID repair needs an AlphaPose JSON (records with image_id).")
+        raise ValueError("ID repair is not available for this file type.")
 
     frames_by_image = defaultdict(list)
     for entry in data:

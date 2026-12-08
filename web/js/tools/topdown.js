@@ -70,7 +70,7 @@ export default {
     // ------------------------------------------------------------------
     const progress = h('div.note.mono');
     const info = h('div.kv');
-    const confInput = h('input', { type: 'number', value: 0.5, min: 0.05, max: 0.95, step: 0.05, title: 'Detection confidence (TopDownView used 0.5)' });
+    const confInput = h('input', { type: 'number', value: 0.5, min: 0.05, max: 0.95, step: 0.05, title: 'Detection confidence (default 0.5)' });
     const trackBtn = h('button.btn.primary', { text: 'Run tracking', disabled: true, onclick: () => runTracking() });
     const importBtn = h('button.btn', { text: 'Import existing tracks JSON…', disabled: true, onclick: () => importTracks() });
     const csvBtn = h('button.btn', { text: 'Export distances CSV', disabled: true, onclick: () => exportCsv() });
@@ -192,7 +192,7 @@ export default {
      */
     async function runTracking(confirmed = false) {
       const model = ctx.getModel();
-      if (!model) { toast('Pick a detect model in the top bar first (TopDownView used yolo26x.pt).', 'warn'); return; }
+      if (!model) { toast('Pick a detect model in the top bar first (larger models such as yolo26x.pt track best).', 'warn'); return; }
       if (S.d.frames && !confirmed && !(await confirmDialog('Re-run tracking?',
         `${trackingSummary(S.d.meta || {})}\nRunning tracking again with ${model} replaces these tracks.`, 'Re-run'))) return;
       const res = await runJob(api.post('/api/topdown/track', { video_path: S.d.video.path, model, conf: Number(confInput.value) }), progress);
@@ -201,7 +201,7 @@ export default {
 
     /** Copy an existing TopDownView <video>_tracks.json into the suite. */
     async function importTracks() {
-      const p = await pickFile({ title: 'Existing tracks JSON (TopDownView <video>_tracks.json)', exts: EXT.json, memoryKey: 'tracks' });
+      const p = await pickFile({ title: 'Existing tracks JSON (<video>_tracks.json)', exts: EXT.json, memoryKey: 'tracks' });
       if (!p) return;
       const d = await guard(() => api.post('/api/topdown/import_tracks', { video_path: S.d.video.path, tracks_path: p }));
       if (d) { toast('Tracks imported (copied into the suite)', 'ok'); await load(S.d.video.path); }

@@ -97,7 +97,7 @@ export default {
       h('div', { style: { display: 'flex', gap: '8px' } },
         h('button.btn.primary', { text: 'Run pose on video…', onclick: () => runPose() }),
         h('button.btn', { text: 'Open pose JSON…', onclick: () => openJson() })),
-      h('div.note', { text: 'Supports 2dTrack YOLO JSON and AlphaPose JSON (2D and 3D).' }));
+      h('div.note', { text: 'Opens pose tracking JSON made by the suite.' }));
 
     // ------------------------------------------------------------------
     // Side panel controls
@@ -105,11 +105,13 @@ export default {
     const progress = h('div.note.mono');
     const fileInfo = h('div.kv');
     const confInput = h('input', { type: 'number', value: 0.3, min: 0.05, max: 0.95, step: 0.05, title: 'Detection confidence for tracking' });
-    const repairBtn = h('button.btn', { text: 'Repair AlphaPose IDs', disabled: true, onclick: () => repair() });
+    // Repair IDs and 3D view only apply to some file types; they stay hidden unless the loaded file supports them.
+    const repairBtn = h('button.btn', { text: 'Repair IDs', hidden: true, title: 'Fix IDs that swap between people', onclick: () => repair() });
 
     const bgSelect = h('select', { onchange: () => { S.background = bgSelect.value; rebuildSource(); } },
       h('option', { value: 'video', text: 'Video' }), h('option', { value: 'blank', text: 'Blank canvas (old plot look)' }));
     const modeBtn3d = h('button.btn.small', { text: '3D view', disabled: true, onclick: () => setMode(S.mode === '3d' ? '2d' : '3d') });
+    const view3dRow = h('div.row', { hidden: true }, modeBtn3d, h('span.note', { text: 'drag to rotate, R to reset' }));
     const confSlider = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: S.minConf });
     const confVal = h('span.mono', { text: S.minConf.toFixed(2) });
     confSlider.oninput = () => { S.minConf = Number(confSlider.value); confVal.textContent = S.minConf.toFixed(2); stage.redraw(); };
@@ -157,7 +159,7 @@ export default {
       h('div.row', {}, h('label', { text: 'Min joint conf' }), confSlider, confVal),
       chk('Show IDs', 'showIds'), chk('Show boxes', 'showBoxes'),
       chk('Only show target', 'onlyTarget', 'Hide everyone except the target ID'),
-      h('div.row', {}, modeBtn3d, h('span.note', { text: 'AlphaPose-3D files only' })),
+      view3dRow,
 
       h('h4', { text: 'Target & measurement' }),
       h('div.row', {}, h('label', { text: 'Target ID' }), targetSelect, h('span.note', { text: 'or click a skeleton' })),
@@ -167,7 +169,7 @@ export default {
       h('div.row', {}, h('label', { text: 'Line A,B' }), pointsInput, limbsBtn),
       h('div.note', { text: 'Keypoints: ' + KEYPOINT_NAMES.map((n, i) => `${i} ${n}`).join(', ') }),
       h('div.row', {}, h('button.btn.primary', { text: 'Save measurement (S)', onclick: () => saveMeasurement() })),
-      h('div.note', { text: 'Same method as Limb Measurement (RevampedLimbCollection): scale from nose → ankle midpoint on this frame, lengths in cm.' }),
+      h('div.note', { text: 'Same method as Limb Measurement: scale from nose → ankle midpoint on this frame, lengths in cm.' }),
       h('div.row', {}, h('span.muted', { text: 'Save to' }),
         h('button.btn.small', { text: 'Change folder…', onclick: () => chooseOutRoot() }),
         h('button.btn.small', { text: 'Use suite folder', onclick: () => { setMeasureOutRoot(''); renderOutRoot(); } })),
@@ -227,7 +229,7 @@ export default {
 
     /** Ask for a pose JSON and load it. */
     async function openJson() {
-      const p = await pickFile({ title: 'Open pose JSON (YOLO 2dTrack or AlphaPose)', exts: EXT.json, memoryKey: 'posejson' });
+      const p = await pickFile({ title: 'Open pose JSON', exts: EXT.json, memoryKey: 'posejson' });
       if (p) await loadJson(p);
     }
 
@@ -252,8 +254,8 @@ export default {
       S.distA = ids[0] ?? null; S.distB = ids[1] ?? ids[0] ?? null; fill(distA, S.distA); fill(distB, S.distB);
       const frames = data.frames.map((f) => f.f);
       startInput.value = frames[0] ?? 0; endInput.value = frames[frames.length - 1] ?? 0;
-      repairBtn.disabled = data.format !== 'alphapose';
-      modeBtn3d.disabled = !data.has_3d;
+      repairBtn.hidden = data.format !== 'alphapose';
+      modeBtn3d.disabled = !data.has_3d; view3dRow.hidden = !data.has_3d;
       if (!data.has_3d && S.mode === '3d') setMode('2d');
 
       const vp = videoPath || data.meta?.video_path;

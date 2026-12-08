@@ -205,7 +205,7 @@ export default {
     const datasetBox = h('div', {},
       h('h4', { text: 'Dataset & training' }),
       h('div.note', { text: 'Pairs are saved in data/labeler/dataset/<video>/<mode>/images|labels.' }),
-      h('div.row', {}, h('button.btn.small', { text: 'Import CustomLabeler dataset…', onclick: importDataset })),
+      h('div.row', {}, h('button.btn.small', { text: 'Import dataset…', onclick: importDataset })),
       h('label.row', { title: 'Also copy the videos/ folder of the dataset you import.' }, includeVideos, 'Include its videos'),
       h('div.row', {}, h('label', { text: 'Split' }), splitTask, h('label', { text: 'train' }), ratioIn, h('label', { text: 'seed' }), seedIn),
       h('div.row', {}, h('button.btn.small', { text: 'Build train/val split', onclick: buildSplit })),
@@ -466,7 +466,7 @@ export default {
       reviewSelect.value = [...reviewSelect.options].some((o) => o.value === folder) ? folder : '';
       reviewInfo.replaceChildren(h('span.path', { text: folder }), h('br'),
         `${r.pairs.length} pairs${r.missing_labels ? ` · ${r.missing_labels} image(s) without labels skipped` : ''}`,
-        r.writable ? '' : h('div.note.warn', { text: 'Outside the suite data folder: read-only. Use "Import CustomLabeler dataset…" to copy it in and edit.' }));
+        r.writable ? '' : h('div.note.warn', { text: 'Outside the suite data folder: read-only. Use "Import dataset…" to copy it in and edit.' }));
       stage.setSource(new ImageListSource(folder, r.pairs, r.width, r.height, () => stage.layout()), 0);
     }
 
@@ -776,7 +776,7 @@ export default {
 
     /** Copy a CustomLabeler dataset folder into the suite dataset (never modifies the source). */
     async function importDataset() {
-      const p = await pickFile({ title: 'CustomLabeler dataset folder (e.g. judo_datasetDONTDELETE)', folder: true, memoryKey: 'labeler-ds' });
+      const p = await pickFile({ title: 'Dataset folder (classes.txt + <video>/<pose|detect>/images|labels)', folder: true, memoryKey: 'labeler-ds' });
       if (!p) return;
       if (!(await confirmDialog('Import dataset?', `Copy the labelled images, labels and classes.txt${includeVideos.checked ? ' and videos' : ''} from\n${p}\ninto data/labeler/dataset? Files already there are kept; the source is not changed.`, 'Copy'))) return;
       const r = await runJob(api.post('/api/labeler/import_dataset', { path: p, include_videos: includeVideos.checked }), jobEl);
