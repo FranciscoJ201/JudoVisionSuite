@@ -121,8 +121,8 @@ export default {
     };
 
     const targetSelect = h('select', { onchange: () => setTarget(targetSelect.value === '' ? null : Number(targetSelect.value)) });
-    const fighterInput = h('input', { type: 'text', placeholder: 'Fighter name', value: localStorage.getItem('jvs.limbs.fighter') || '' });
-    const heightInput = h('input', { type: 'number', value: S.heightCm, min: 50, max: 300, step: 0.5, title: 'Fighter height in cm' });
+    const fighterInput = h('input', { type: 'text', placeholder: 'Subject name (judo: athlete; mice: animal ID)', value: localStorage.getItem('jvs.limbs.fighter') || '' });
+    const heightInput = h('input', { type: 'number', value: S.heightCm, min: 50, max: 300, step: 0.5, title: 'Subject height in cm (standing height, nose to feet reference)' });
     heightInput.oninput = () => { const v = Number(heightInput.value); if (v >= 50 && v <= 300) { S.heightCm = v; stage.redraw(); updateScaleInfo(); } };
     const scaleInfo = h('div.note');
     const outRootEl = h('div.path');
@@ -163,7 +163,7 @@ export default {
 
       h('h4', { text: 'Target & measurement' }),
       h('div.row', {}, h('label', { text: 'Target ID' }), targetSelect, h('span.note', { text: 'or click a skeleton' })),
-      h('div.field', {}, h('span', { text: 'Fighter name' }), fighterInput),
+      h('div.field', {}, h('span', { text: 'Subject name' }), fighterInput),
       h('div.row', {}, h('label', { text: 'Height (cm)' }), heightInput),
       scaleInfo,
       h('div.row', {}, h('label', { text: 'Line A,B' }), pointsInput, limbsBtn),
@@ -506,11 +506,11 @@ export default {
       if (S.targetId === null || !targetPerson()) { toast('Choose a target that is on this frame (click a skeleton).', 'warn'); return; }
       const frame = stage.frame, target = S.targetId;
       const form = await formDialog(`Save measurement · frame ${frame} · ID ${target}`, [
-        { key: 'fighter', label: 'Fighter name', value: fighterInput.value.trim() },
+        { key: 'fighter', label: 'Subject name', value: fighterInput.value.trim() },
         { key: 'height', label: 'Height (cm)', type: 'number', value: S.heightCm, min: 50, max: 300 },
       ], 'Save');
       if (!form) return;
-      if (!form.fighter) { toast('Enter the fighter name.', 'warn'); return; }
+      if (!form.fighter) { toast('Enter the subject name.', 'warn'); return; }
       fighterInput.value = form.fighter; heightInput.value = form.height; S.heightCm = form.height;
       localStorage.setItem('jvs.limbs.fighter', form.fighter); localStorage.setItem('jvs.limbs.height', String(form.height));
       const body = { path: S.data.path, frame, target_id: target, height_cm: form.height, fighter_name: form.fighter,

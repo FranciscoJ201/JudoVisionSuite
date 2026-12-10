@@ -1,0 +1,377 @@
+{
+  "format": "jvs-ethogram",
+  "version": 1,
+  "preset": "primates",
+  "name": "Primate focal follow (live)",
+  "description": "Activity budget, affiliative and agonistic interactions, vocalizations and self-directed behavior for focal-animal sampling in the field or a zoo.",
+  "ethogram": {
+    "subjects": [
+      {
+        "id": "primates-s0",
+        "name": "focal",
+        "key": "1",
+        "color": "#4da3ff",
+        "description": "The focal animal being followed."
+      },
+      {
+        "id": "primates-s1",
+        "name": "partner_1",
+        "key": "2",
+        "color": "#3ccf8e",
+        "description": "A frequent social partner (rename to the individual)."
+      },
+      {
+        "id": "primates-s2",
+        "name": "partner_2",
+        "key": "3",
+        "color": "#ffb547",
+        "description": "Another social partner."
+      }
+    ],
+    "categories": [
+      {
+        "id": "primates-c0",
+        "name": "Activity",
+        "color": "#e8604f"
+      },
+      {
+        "id": "primates-c1",
+        "name": "Affiliative",
+        "color": "#4da3ff"
+      },
+      {
+        "id": "primates-c2",
+        "name": "Agonistic",
+        "color": "#3ccf8e"
+      },
+      {
+        "id": "primates-c3",
+        "name": "Communication",
+        "color": "#ffb547"
+      },
+      {
+        "id": "primates-c4",
+        "name": "Self-directed",
+        "color": "#b37feb"
+      }
+    ],
+    "modifier_sets": [
+      {
+        "id": "primates-m0",
+        "name": "direction",
+        "multiple": false,
+        "values": [
+          {
+            "id": "primates-m0v0",
+            "name": "given",
+            "key": "g"
+          },
+          {
+            "id": "primates-m0v1",
+            "name": "received",
+            "key": "r"
+          }
+        ]
+      },
+      {
+        "id": "primates-m1",
+        "name": "call_type",
+        "multiple": false,
+        "values": [
+          {
+            "id": "primates-m1v0",
+            "name": "alarm",
+            "key": "a"
+          },
+          {
+            "id": "primates-m1v1",
+            "name": "contact",
+            "key": "c"
+          },
+          {
+            "id": "primates-m1v2",
+            "name": "food",
+            "key": "f"
+          },
+          {
+            "id": "primates-m1v3",
+            "name": "other",
+            "key": "o"
+          }
+        ]
+      },
+      {
+        "id": "primates-m2",
+        "name": "intensity",
+        "multiple": false,
+        "values": [
+          {
+            "id": "primates-m2v0",
+            "name": "low",
+            "key": "l"
+          },
+          {
+            "id": "primates-m2v1",
+            "name": "high",
+            "key": "h"
+          }
+        ]
+      }
+    ],
+    "behaviors": [
+      {
+        "id": "primates-b0",
+        "code": "feeding",
+        "type": "STATE",
+        "key": "f",
+        "category": "primates-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "Handling or eating food."
+      },
+      {
+        "id": "primates-b1",
+        "code": "foraging",
+        "type": "STATE",
+        "key": "o",
+        "category": "primates-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "Searching for food."
+      },
+      {
+        "id": "primates-b2",
+        "code": "resting",
+        "type": "STATE",
+        "key": "r",
+        "category": "primates-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "Inactive, sitting or lying."
+      },
+      {
+        "id": "primates-b3",
+        "code": "travelling",
+        "type": "STATE",
+        "key": "t",
+        "category": "primates-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "Moving from one place to another."
+      },
+      {
+        "id": "primates-b4",
+        "code": "self_grooming",
+        "type": "STATE",
+        "key": "s",
+        "category": "primates-c4",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#b37feb",
+        "description": "Grooming its own body."
+      },
+      {
+        "id": "primates-b5",
+        "code": "social_grooming",
+        "type": "STATE",
+        "key": "g",
+        "category": "primates-c1",
+        "modifier_sets": [
+          "primates-m0"
+        ],
+        "exclusion_group": "activity",
+        "color": "#4da3ff",
+        "description": "Grooming another individual, or being groomed."
+      },
+      {
+        "id": "primates-b6",
+        "code": "playing",
+        "type": "STATE",
+        "key": "p",
+        "category": "primates-c1",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#4da3ff",
+        "description": "Social or solitary play."
+      },
+      {
+        "id": "primates-b7",
+        "code": "out_of_sight",
+        "type": "STATE",
+        "key": "x",
+        "category": "primates-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "The focal animal cannot be seen."
+      },
+      {
+        "id": "primates-b8",
+        "code": "contact_sitting",
+        "type": "STATE",
+        "key": "c",
+        "category": "primates-c1",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "Sitting in body contact with another individual."
+      },
+      {
+        "id": "primates-b9",
+        "code": "approach",
+        "type": "POINT",
+        "key": "a",
+        "category": "primates-c1",
+        "modifier_sets": [
+          "primates-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "Moves to within arm's reach of another."
+      },
+      {
+        "id": "primates-b10",
+        "code": "leave",
+        "type": "POINT",
+        "key": "l",
+        "category": "primates-c1",
+        "modifier_sets": [
+          "primates-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "Moves out of arm's reach of another."
+      },
+      {
+        "id": "primates-b11",
+        "code": "embrace",
+        "type": "POINT",
+        "key": "e",
+        "category": "primates-c1",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "Embracing another individual."
+      },
+      {
+        "id": "primates-b12",
+        "code": "threat",
+        "type": "POINT",
+        "key": "h",
+        "category": "primates-c2",
+        "modifier_sets": [
+          "primates-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Threat face, stare or lunge without contact."
+      },
+      {
+        "id": "primates-b13",
+        "code": "displacement",
+        "type": "POINT",
+        "key": "d",
+        "category": "primates-c2",
+        "modifier_sets": [
+          "primates-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Taking another's place or resource."
+      },
+      {
+        "id": "primates-b14",
+        "code": "aggression",
+        "type": "POINT",
+        "key": "k",
+        "category": "primates-c2",
+        "modifier_sets": [
+          "primates-m0",
+          "primates-m2"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Hitting, biting or chasing."
+      },
+      {
+        "id": "primates-b15",
+        "code": "submission",
+        "type": "POINT",
+        "key": "u",
+        "category": "primates-c2",
+        "modifier_sets": [
+          "primates-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Submissive signal (e.g. grimace, present)."
+      },
+      {
+        "id": "primates-b16",
+        "code": "vocalization",
+        "type": "POINT",
+        "key": "v",
+        "category": "primates-c3",
+        "modifier_sets": [
+          "primates-m1"
+        ],
+        "exclusion_group": "",
+        "color": "#ffb547",
+        "description": "A call; pick the call type."
+      },
+      {
+        "id": "primates-b17",
+        "code": "scratching",
+        "type": "POINT",
+        "key": "z",
+        "category": "primates-c4",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#b37feb",
+        "description": "Self-scratching (often used as a stress indicator)."
+      },
+      {
+        "id": "primates-b18",
+        "code": "yawning",
+        "type": "POINT",
+        "key": "y",
+        "category": "primates-c4",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#b37feb",
+        "description": "Yawn."
+      }
+    ],
+    "variables": [
+      {
+        "id": "primates-x0",
+        "name": "group",
+        "description": "Social group."
+      },
+      {
+        "id": "primates-x1",
+        "name": "focal_id",
+        "description": "Identity of the focal animal."
+      },
+      {
+        "id": "primates-x2",
+        "name": "observer",
+        "description": "Who collected the data."
+      },
+      {
+        "id": "primates-x3",
+        "name": "location",
+        "description": "Site or enclosure."
+      },
+      {
+        "id": "primates-x4",
+        "name": "weather",
+        "description": "Conditions during the follow."
+      }
+    ]
+  }
+}

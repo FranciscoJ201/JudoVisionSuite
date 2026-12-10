@@ -153,6 +153,7 @@ export const EXT = {
   video: ['.mp4', '.mov', '.avi', '.mkv', '.m4v', '.webm'],
   json: ['.json'],
   image: ['.jpg', '.jpeg', '.png', '.bmp'],
+  audio: ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.oga', '.flac', '.opus'],
 };
 
 /**

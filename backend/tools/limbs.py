@@ -179,7 +179,7 @@ def save_measurement(video_path, frame, model_name, target_id, fighter_name, hei
     people, src = _people(video_path, frame, model_name, source)
     kp = next((k for i, k in people if int(i) == int(target_id)), None)
     if kp is None:
-        raise ValueError(f"Fighter ID {target_id} is not on frame {frame}; select the fighter again.")
+        raise ValueError(f"ID {target_id} is not on frame {frame}; select the subject again.")
     tracked = src["type"] == "tracked"
     return measure.save_measurement(
         kp, video_name=measure.video_name_of(video_path), frame=frame, target_id=target_id,

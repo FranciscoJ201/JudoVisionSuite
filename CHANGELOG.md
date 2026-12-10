@@ -3,6 +3,118 @@
 Each entry lists the files changed and what changed. Fixes to behaviour inherited from the
 original projects are marked **[fix]**, with the original file named.
 
+## 2026-12-10: Events timeline no longer draws over itself
+
+- **Bug:** in Behavior Scoring → Events, panning, zooming or dragging the overview strip left the
+  previous frame on screen. Time labels piled into a blur and the lanes filled with old ticks.
+- **Cause:** `web/js/tools/scoring/timeline.js` `_ctx()` only cleared a canvas when its size changed,
+  and moving the view keeps the size.
+- **Fix:** `_ctx()` clears the canvas before every redraw.
+- **Verified in the browser:** zooming 8 steps, dragging the overview and dragging the lanes on a
+  5,000-event observation leave a clean axis and lanes.
+
+## 2026-12-08: TopDown arena size is configurable
+
+- **`backend/tools/topdown.py`:** the arena (the calibrated area) has a user-defined width, height,
+  unit (m, cm, mm, in, ft) and 0–4 zone radii. They used to be fixed to judo's 10 m square with 2 m / 4 m circles,
+  which stays the default.
+  - New `validate_arena`, `_load_arena`, `set_arena` and `/api/topdown/arena`; saved in
+    `data/topdown/<video>/arena.json` and, optionally, `data/topdown/arena_default.json`.
+  - `_map_tracks` scales map units per axis (rectangles work) and adds the arena position.
+  - Calibration is unchanged (corners -> 600 × 600 map units), so changing the size never needs a new
+    calibration, and old homographies keep working. `calibration.json` records the arena used.
+  - Distance CSV: `dist_from_center_<unit>`, plus `arena_x_<unit>`, `arena_y_<unit>` and `zone`. With the
+    judo default the first nine columns are identical to before.
+- **`web/js/tools/topdown.js`:**
+  - **Change size…** dialog (with judo and mouse examples).
+  - The map is drawn at the arena's real proportions, with any number of zone circles, and distances and
+    zone labels use the arena's unit.
+  - Fixed two leftover "mat" button labels ("Calibrate arena", "Re-calibrate arena").
+- **Verified:**
+  - Judo default CSV identical to the earlier one (180 rows).
+  - 40 × 40 cm distances exactly 4× the 10 m ones.
+  - A 20 × 10 m rectangle scales per axis.
+  - Bad inputs refused (zero size, unknown unit, more than 4 zones, text, negative zone).
+  - Browser: dialog, mouse-box and 60 × 30 cm rectangle maps, then back to judo.
+
+## 2026-12-08: Behavior Scoring tool (BORIS-style) + general wording
+
+A new **Behavior Scoring** tab for event logging during video / audio coding and live observations,
+with user-defined ethograms, key bindings, project folders, an events view built for many events,
+BORIS-layout exports and sequential analyses. It works for any species: terminology is general
+(subjects, behaviors, observations) and presets cover judo, mice and primates.
+
+### New files
+- **Backend:**
+  - `backend/tools/scoring.py`: projects, ethogram validation and rename cascade, presets, observations, events, state pairing, exports.
+  - `backend/tools/scoring_analysis.py`: summary, transitions, lag sequential, clustering, saving CSV / PNG.
+  - `backend/assets/ethograms/{judo,mice,primates}.json`: preset ethograms.
+- **Frontend:** `web/js/tools/scoring/`:
+  - `index.js`: tab shell and shared state.
+  - `projects.js`, `ethogram.js`, `observations.js`.
+  - `coder.js` and `player.js`: video with sound and zoom, audio, live clock.
+  - `store.js`: one shared observation with undo / redo and autosave for Code + Events.
+  - `events.js` and `timeline.js`.
+  - `exporter.js`, `analysis.js`, `charts.js`, `common.js`.
+
+### Details
+- **Projects:** `data/scoring/projects/<project>/` (`project.json`, `observations/obs_<id>.json`, `exports/`).
+  Removed projects and observations go to `data/scoring/trash/<date>/`. Files are written atomically, and
+  the previous observation is kept as `.bak`. A save is refused if the file changed elsewhere.
+- **Ethogram:** subjects, behaviors (POINT / STATE, key, category, modifier sets, exclusion group),
+  categories, modifier sets (values with keys, single / multiple), observation variables.
+  - Validation reports every problem at once: duplicate or reserved keys, duplicate names, missing references.
+  - Renames (matched by item id) are applied to every observation.
+  - Removing items that have events asks first; the events are kept.
+  - Presets, import / export and copy-from-project load into the editor with fresh ids.
+- **Code:** subject and behavior keys, STATE start / stop paired by subject + behavior + modifiers,
+  exclusion groups, a modifier picker with keys, comments, delete-last, undo / redo, speed / frame / second
+  stepping, a live clock, and "Finish observation".
+  - Paused video times are the start of the shown frame.
+  - `VideoSource` takes `{muted}`; Behavior Scoring plays sound.
+  - `/api/video/stream` also streams audio files.
+- **Events:** canvas timeline (lanes per subject × behavior × state modifiers, zoom / pan, overview strip,
+  playhead) and a virtual table (only visible rows drawn), filters, an issue check, add / edit / delete / undo,
+  and Show in Code.
+- **Exports:** events table in BORIS's tabular column order (+ Modifiers + variables) and an aggregated
+  table, as TSV or CSV.
+- **Analysis:**
+  - Summary / time budget.
+  - Lag-1 transitions: probabilities, expected counts (IPF with structural zeros when repeats are
+    collapsed), adjusted residuals, p-values, Yule's Q.
+  - Lag sequential: event lags or a time window, with Allison & Liker residuals.
+  - Hierarchical clustering: transition-profile correlation or Jaccard / Dice co-occurrence; scipy
+    linkage, dendrogram, cophenetic r.
+  - Charts are drawn in the browser and saved as 2x PNG; tables are saved as CSV.
+  - numpy / scipy come with ultralytics, so there are no new packages.
+- **General wording in the earlier tools:**
+  - On-screen "fighter" became "subject" and "mat" became "arena", with judo / mouse examples in the
+    help text (`topdown.js`, `limbs.js`, `viewer.js`, `measure.py`, `limbs.py`, `topdown.py`).
+  - The Labeler's default trained-model name is `<base>-custom-<task>`.
+  - Data formats are unchanged (`fighter_name`, `on_mat` columns kept for compatibility).
+  - The TopDown map still uses judo dimensions (10 m square, 2 / 4 m circles).
+
+### Verified
+- **Step 1, API (34/34):** projects, validation messages, rename cascade (including reordered modifier
+  values), removal confirmation, observations (video, audio, live, folder), relink warning, conflict
+  refusal, trash.
+- **Step 2, browser:**
+  - Judo video coding: exclusion auto-stop, independent left / right grip states, modifier picker,
+    comment, delete, undo / redo, finish. The saved file matched every event.
+  - Live primate session and an audio session (picker pauses audio; length detected).
+- **Step 3:**
+  - Export checks (12/12): exact BORIS column order, offsets, modifiers, variables, pairing by
+    modifiers, all-observation export.
+  - 5,000-event observation: zoom about 0.7 ms per step, filter about 6 ms, table scroll about 1.3 ms per step.
+  - Timeline / table selection sync, edit / delete / undo, Show in Code on the exact frame (fixed: seek
+    after load; nearest-frame seeking).
+- **Step 4:**
+  - 21/21 checks against hand calculations: counts, probabilities, expected, residuals, p, Yule's Q,
+    IPF margins, lags ±1 / ±2, time window, summary durations / rates / % time with an unstopped state,
+    clustering.
+  - All four analyses ran in the browser on 5,000 events; PNG / CSV saving checked. Fixed chart width
+    and distinct lag-line colours.
+
 ## 2026-12-08: Works from a fresh download; no lab-specific names
 
 Goal: anyone can download the suite, run `pip install -r requirements.txt` and use it, without lab files or folders.

@@ -66,7 +66,7 @@ def fighter_folder_name(fighter_name):
     name = fighter_name.strip().replace(" ", "_").replace("/", "-").replace("\\", "-")
     name = name.lstrip(".")   # never "." / ".." (parent folder) or a hidden folder
     if not name:
-        raise ValueError("Enter a valid fighter name.")
+        raise ValueError("Enter a valid subject name.")
     return name
 
 
@@ -186,7 +186,7 @@ def save_measurement(kp, *, video_name, frame, target_id, fighter_name, height_c
     """
     fighter_name = (fighter_name or "").strip()
     if not fighter_name:
-        raise ValueError("Enter the fighter's name.")
+        raise ValueError("Enter the subject's name.")
     height_cm = float(height_cm)
     if not 50 <= height_cm <= 300:
         raise ValueError("Height must be between 50 and 300 cm.")

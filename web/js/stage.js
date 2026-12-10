@@ -31,12 +31,13 @@ export class VideoSource {
   /**
    * @param {Object} info - From /api/video/info: path, fps, frame_count, width, height.
    * @param {()=>void} [onError] - Called if Chrome cannot play the file.
+   * @param {{muted?:boolean}} [opts] - ``muted`` (default true); Behavior Scoring plays sound.
    */
-  constructor(info, onError) {
+  constructor(info, onError, opts = {}) {
     this.info = info; this.fps = info.fps; this.width = info.width; this.height = info.height;
     this.count = Math.max(1, info.frame_count);
     this.playing = false; this.rate = 1; this.frame = 0; this.onframe = null;
-    this.el = h('video', { muted: true, playsInline: true, preload: 'auto' });
+    this.el = h('video', { muted: opts.muted ?? true, playsInline: true, preload: 'auto' });
     this.el.src = videoUrl(info.path);
     this.el.addEventListener('error', () => onError && onError());
     this.el.addEventListener('ended', () => { this.playing = false; this._emit(this.count - 1); });

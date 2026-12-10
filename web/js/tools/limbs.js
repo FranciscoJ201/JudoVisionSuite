@@ -81,7 +81,7 @@ export default {
       onPointerDown: ({ x, y, button }) => { if (button === 0) selectAt(x, y); },
     }, '');
     const transport = new Transport(transportEl, stage);
-    stage.setEmpty(h('div', { text: 'Open a video to measure fighters.', style: { fontSize: '14px' } }),
+    stage.setEmpty(h('div', { text: 'Open a video to measure subjects (judo: athletes).', style: { fontSize: '14px' } }),
       h('button.btn.primary', { text: 'Open video…', onclick: () => openVideo() }));
 
     // ------------------------------------------------------------------
@@ -107,11 +107,11 @@ export default {
         h('span', { text: '[A] / [←]' }), h('span', { text: 'Prev frame' }),
         h('span', { text: '[D] / [→]' }), h('span', { text: 'Next frame' }),
         h('span', { text: 'Shift' }), h('span', { text: '±10 frames' }),
-        h('span', { text: '[Click]' }), h('span', { text: 'Select fighter' }),
+        h('span', { text: '[Click]' }), h('span', { text: 'Select subject' }),
         h('span', { text: '[S]' }), h('span', { text: 'Save JSON' }),
         h('span', { text: '[Esc]' }), h('span', { text: 'Clear selection' })),
-      h('label.row', { title: 'Live detection IDs are per-frame indices, so a fighter can get a different ID after moving. With this on, the nearest fighter to the previous selection is selected automatically.' },
-        followChk, 'Follow selected fighter between frames'),
+      h('label.row', { title: 'Live detection IDs are per-frame indices, so a subject can get a different ID after moving. With this on, the nearest subject to the previous selection is selected automatically.' },
+        followChk, 'Follow selected subject between frames'),
       h('h4', { text: 'Current state' }), stateEl,
       h('h4', { text: 'Status' }), statusEl,
       h('div.row', {}, h('button.btn.primary', { text: 'Save measurement (S)', onclick: () => save() })),
@@ -119,7 +119,7 @@ export default {
       h('div.row', {},
         h('button.btn.small', { text: 'Change folder…', onclick: () => chooseOutRoot() }),
         h('button.btn.small', { text: 'Use suite folder', title: 'Save into JudoVisionSuite/data/limbs', onclick: () => setOutRoot('') })),
-      h('div.note', { text: 'Each measurement is saved as <Fighter_Name>/<video>_frame_<n>.json inside this folder. Pose Viewer saves to the same folder.' }),
+      h('div.note', { text: 'Each measurement is saved as <Subject_Name>/<video>_frame_<n>.json inside this folder (one folder per subject, e.g. per athlete). Pose Viewer saves to the same folder.' }),
       h('h4', { text: 'Saved for this video' }), savedEl);
 
     // ------------------------------------------------------------------
@@ -260,16 +260,16 @@ export default {
     /** Ask for name + height, then save in Python (asks before overwriting). */
     async function save() {
       if (!S.video) return;
-      if (S.selected === null) { setStatus('Select fighter first!'); toast('Select a fighter first (click on them).', 'warn'); return; }
-      if (S.detsFrame !== stage.frame || !S.dets[S.selected]) { setStatus('Selected ID is not on this frame'); toast('The selected ID is not on this frame; click the fighter again.', 'warn'); return; }
+      if (S.selected === null) { setStatus('Select a subject first!'); toast('Select a subject first (click on them).', 'warn'); return; }
+      if (S.detsFrame !== stage.frame || !S.dets[S.selected]) { setStatus('Selected ID is not on this frame'); toast('The selected ID is not on this frame; click the subject again.', 'warn'); return; }
       const frame = stage.frame, target = S.selected, source = S.detSource;
       const model = source === 'live' ? S.model : null;
       const form = await formDialog(`Save measurement · frame ${frame} · ID ${target}`, [
-        { key: 'fighter', label: 'Fighter name', value: S.fighter },
+        { key: 'fighter', label: 'Subject name', value: S.fighter },
         { key: 'height', label: 'Height (cm)', type: 'number', value: S.height, min: 50, max: 300 },
       ], 'Save');
       if (!form) return;
-      if (!form.fighter) { toast('Enter the fighter name.', 'warn'); return; }
+      if (!form.fighter) { toast('Enter the subject name.', 'warn'); return; }
       S.fighter = form.fighter; S.height = form.height;
       localStorage.setItem('jvs.limbs.fighter', S.fighter); localStorage.setItem('jvs.limbs.height', String(S.height));
       const body = { video_path: S.video.path, frame, model, target_id: target, fighter_name: S.fighter, height_cm: S.height, out_root: S.outRoot || null, source };
@@ -293,7 +293,7 @@ export default {
         ...(r.items.length ? r.items.map((it) => h('div.limb-saved-item', { title: it.path, onclick: () => stage.seekFrame(it.frame) },
           h('span.mono', { text: `#${it.frame}` }), h('span', { text: it.fighter }), h('span.muted', { text: `ID ${it.target_id} · ${it.height_cm} cm` })))
           : [h('div.note', { text: 'Nothing saved for this video yet.' })]),
-        h('div.note', { text: Object.keys(r.fighters).length ? `All fighters: ${Object.entries(r.fighters).map(([f, n]) => `${f} (${n})`).join(', ')}` : '' }));
+        h('div.note', { text: Object.keys(r.fighters).length ? `All subjects: ${Object.entries(r.fighters).map(([f, n]) => `${f} (${n})`).join(', ')}` : '' }));
     }
 
     /** True when this frame's people come from the live model (no complete tracking, or forced). */

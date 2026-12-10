@@ -1,0 +1,318 @@
+{
+  "format": "jvs-ethogram",
+  "version": 1,
+  "preset": "mice",
+  "name": "Mouse open field / social interaction",
+  "description": "Locomotion, exploration, self-care, social and aggressive behavior for one or two mice in an arena.",
+  "ethogram": {
+    "subjects": [
+      {
+        "id": "mice-s0",
+        "name": "mouse_A",
+        "key": "1",
+        "color": "#4da3ff",
+        "description": "First mouse (e.g. the resident or test animal)."
+      },
+      {
+        "id": "mice-s1",
+        "name": "mouse_B",
+        "key": "2",
+        "color": "#3ccf8e",
+        "description": "Second mouse (e.g. the intruder or cage mate)."
+      }
+    ],
+    "categories": [
+      {
+        "id": "mice-c0",
+        "name": "Locomotion",
+        "color": "#e8604f"
+      },
+      {
+        "id": "mice-c1",
+        "name": "Exploration",
+        "color": "#4da3ff"
+      },
+      {
+        "id": "mice-c2",
+        "name": "Self-care",
+        "color": "#3ccf8e"
+      },
+      {
+        "id": "mice-c3",
+        "name": "Social",
+        "color": "#ffb547"
+      },
+      {
+        "id": "mice-c4",
+        "name": "Aggression",
+        "color": "#b37feb"
+      },
+      {
+        "id": "mice-c5",
+        "name": "Other",
+        "color": "#2ec4b0"
+      }
+    ],
+    "modifier_sets": [
+      {
+        "id": "mice-m0",
+        "name": "rearing_type",
+        "multiple": false,
+        "values": [
+          {
+            "id": "mice-m0v0",
+            "name": "supported (wall)",
+            "key": "w"
+          },
+          {
+            "id": "mice-m0v1",
+            "name": "unsupported",
+            "key": "u"
+          }
+        ]
+      },
+      {
+        "id": "mice-m1",
+        "name": "target_region",
+        "multiple": false,
+        "values": [
+          {
+            "id": "mice-m1v0",
+            "name": "nose",
+            "key": "n"
+          },
+          {
+            "id": "mice-m1v1",
+            "name": "body",
+            "key": "b"
+          },
+          {
+            "id": "mice-m1v2",
+            "name": "anogenital",
+            "key": "a"
+          }
+        ]
+      }
+    ],
+    "behaviors": [
+      {
+        "id": "mice-b0",
+        "code": "walking",
+        "type": "STATE",
+        "key": "w",
+        "category": "mice-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "Moving around the arena."
+      },
+      {
+        "id": "mice-b1",
+        "code": "immobile",
+        "type": "STATE",
+        "key": "i",
+        "category": "mice-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "No movement apart from breathing, relaxed posture."
+      },
+      {
+        "id": "mice-b2",
+        "code": "freezing",
+        "type": "STATE",
+        "key": "f",
+        "category": "mice-c0",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#e8604f",
+        "description": "Complete stillness in a tense posture (fear response)."
+      },
+      {
+        "id": "mice-b3",
+        "code": "rearing",
+        "type": "STATE",
+        "key": "r",
+        "category": "mice-c1",
+        "modifier_sets": [
+          "mice-m0"
+        ],
+        "exclusion_group": "activity",
+        "color": "#4da3ff",
+        "description": "Standing on the hind legs; pick supported or unsupported."
+      },
+      {
+        "id": "mice-b4",
+        "code": "digging",
+        "type": "STATE",
+        "key": "d",
+        "category": "mice-c1",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#4da3ff",
+        "description": "Displacing bedding with the forepaws."
+      },
+      {
+        "id": "mice-b5",
+        "code": "grooming",
+        "type": "STATE",
+        "key": "g",
+        "category": "mice-c2",
+        "modifier_sets": [],
+        "exclusion_group": "activity",
+        "color": "#3ccf8e",
+        "description": "Self-grooming of face or body."
+      },
+      {
+        "id": "mice-b6",
+        "code": "center_entry",
+        "type": "POINT",
+        "key": "c",
+        "category": "mice-c1",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "All four paws enter the center zone."
+      },
+      {
+        "id": "mice-b7",
+        "code": "jumping",
+        "type": "POINT",
+        "key": "j",
+        "category": "mice-c0",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#e8604f",
+        "description": "All four paws leave the floor."
+      },
+      {
+        "id": "mice-b8",
+        "code": "sniffing",
+        "type": "STATE",
+        "key": "s",
+        "category": "mice-c3",
+        "modifier_sets": [
+          "mice-m1"
+        ],
+        "exclusion_group": "",
+        "color": "#ffb547",
+        "description": "Investigating the other mouse; pick the region."
+      },
+      {
+        "id": "mice-b9",
+        "code": "following",
+        "type": "STATE",
+        "key": "o",
+        "category": "mice-c3",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#ffb547",
+        "description": "Moving close behind the other mouse."
+      },
+      {
+        "id": "mice-b10",
+        "code": "allogrooming",
+        "type": "STATE",
+        "key": "h",
+        "category": "mice-c3",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#ffb547",
+        "description": "Grooming the other mouse."
+      },
+      {
+        "id": "mice-b11",
+        "code": "mounting",
+        "type": "STATE",
+        "key": "m",
+        "category": "mice-c3",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#ffb547",
+        "description": "Mounting the other mouse."
+      },
+      {
+        "id": "mice-b12",
+        "code": "attack",
+        "type": "POINT",
+        "key": "a",
+        "category": "mice-c4",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#b37feb",
+        "description": "Bite or lunge at the other mouse."
+      },
+      {
+        "id": "mice-b13",
+        "code": "tail_rattle",
+        "type": "POINT",
+        "key": "t",
+        "category": "mice-c4",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#b37feb",
+        "description": "Rapid tail vibration."
+      },
+      {
+        "id": "mice-b14",
+        "code": "fleeing",
+        "type": "POINT",
+        "key": "e",
+        "category": "mice-c4",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#b37feb",
+        "description": "Rapid retreat from the other mouse."
+      },
+      {
+        "id": "mice-b15",
+        "code": "defecation",
+        "type": "POINT",
+        "key": "p",
+        "category": "mice-c5",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#2ec4b0",
+        "description": "A fecal bolus is produced."
+      },
+      {
+        "id": "mice-b16",
+        "code": "urination",
+        "type": "POINT",
+        "key": "u",
+        "category": "mice-c5",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#2ec4b0",
+        "description": "Urination."
+      }
+    ],
+    "variables": [
+      {
+        "id": "mice-x0",
+        "name": "genotype",
+        "description": "e.g. WT / KO."
+      },
+      {
+        "id": "mice-x1",
+        "name": "sex",
+        "description": "Female / male."
+      },
+      {
+        "id": "mice-x2",
+        "name": "treatment",
+        "description": "Drug, vehicle or condition."
+      },
+      {
+        "id": "mice-x3",
+        "name": "age_weeks",
+        "description": "Age in weeks."
+      },
+      {
+        "id": "mice-x4",
+        "name": "test_day",
+        "description": "Day of testing."
+      }
+    ]
+  }
+}

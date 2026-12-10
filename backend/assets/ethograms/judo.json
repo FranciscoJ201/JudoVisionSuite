@@ -1,0 +1,385 @@
+{
+  "format": "jvs-ethogram",
+  "version": 1,
+  "preset": "judo",
+  "name": "Judo match (two athletes)",
+  "description": "Footwork, grips, stance, attacks, scores and match flow for a two-athlete judo contest scored from video.",
+  "ethogram": {
+    "subjects": [
+      {
+        "id": "judo-s0",
+        "name": "fighter_1",
+        "key": "1",
+        "color": "#4da3ff",
+        "description": "First athlete (e.g. white / blue judogi, or by name)."
+      },
+      {
+        "id": "judo-s1",
+        "name": "fighter_2",
+        "key": "2",
+        "color": "#3ccf8e",
+        "description": "Second athlete."
+      },
+      {
+        "id": "judo-s2",
+        "name": "referee",
+        "key": "3",
+        "color": "#ffb547",
+        "description": "For match-flow calls (hajime, matte)."
+      }
+    ],
+    "categories": [
+      {
+        "id": "judo-c0",
+        "name": "Footwork",
+        "color": "#e8604f"
+      },
+      {
+        "id": "judo-c1",
+        "name": "Limb used",
+        "color": "#4da3ff"
+      },
+      {
+        "id": "judo-c2",
+        "name": "Grips",
+        "color": "#3ccf8e"
+      },
+      {
+        "id": "judo-c3",
+        "name": "Stance",
+        "color": "#ffb547"
+      },
+      {
+        "id": "judo-c4",
+        "name": "Attacks",
+        "color": "#b37feb"
+      },
+      {
+        "id": "judo-c5",
+        "name": "Scores and penalties",
+        "color": "#2ec4b0"
+      },
+      {
+        "id": "judo-c6",
+        "name": "Match flow",
+        "color": "#ff7eb6"
+      }
+    ],
+    "modifier_sets": [
+      {
+        "id": "judo-m0",
+        "name": "hand",
+        "multiple": false,
+        "values": [
+          {
+            "id": "judo-m0v0",
+            "name": "left",
+            "key": "l"
+          },
+          {
+            "id": "judo-m0v1",
+            "name": "right",
+            "key": "r"
+          }
+        ]
+      },
+      {
+        "id": "judo-m1",
+        "name": "technique_group",
+        "multiple": false,
+        "values": [
+          {
+            "id": "judo-m1v0",
+            "name": "te-waza (hand)",
+            "key": "h"
+          },
+          {
+            "id": "judo-m1v1",
+            "name": "koshi-waza (hip)",
+            "key": "k"
+          },
+          {
+            "id": "judo-m1v2",
+            "name": "ashi-waza (foot/leg)",
+            "key": "a"
+          },
+          {
+            "id": "judo-m1v3",
+            "name": "sutemi-waza (sacrifice)",
+            "key": "s"
+          }
+        ]
+      }
+    ],
+    "behaviors": [
+      {
+        "id": "judo-b0",
+        "code": "stepping_forward",
+        "type": "POINT",
+        "key": "w",
+        "category": "judo-c0",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#e8604f",
+        "description": "A step towards the opponent."
+      },
+      {
+        "id": "judo-b1",
+        "code": "stepping_backward",
+        "type": "POINT",
+        "key": "s",
+        "category": "judo-c0",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#e8604f",
+        "description": "A step away from the opponent."
+      },
+      {
+        "id": "judo-b2",
+        "code": "stepping_sideways",
+        "type": "POINT",
+        "key": "d",
+        "category": "judo-c0",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#e8604f",
+        "description": "A lateral step."
+      },
+      {
+        "id": "judo-b3",
+        "code": "left_leg",
+        "type": "POINT",
+        "key": "q",
+        "category": "judo-c1",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "The step (or action) is made with the left leg."
+      },
+      {
+        "id": "judo-b4",
+        "code": "right_leg",
+        "type": "POINT",
+        "key": "e",
+        "category": "judo-c1",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "The step (or action) is made with the right leg."
+      },
+      {
+        "id": "judo-b5",
+        "code": "left_hand",
+        "type": "POINT",
+        "key": "z",
+        "category": "judo-c1",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "An action made with the left hand (e.g. reaching for a grip)."
+      },
+      {
+        "id": "judo-b6",
+        "code": "right_hand",
+        "type": "POINT",
+        "key": "c",
+        "category": "judo-c1",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#4da3ff",
+        "description": "An action made with the right hand."
+      },
+      {
+        "id": "judo-b7",
+        "code": "sleeve_grip",
+        "type": "STATE",
+        "key": "f",
+        "category": "judo-c2",
+        "modifier_sets": [
+          "judo-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Holding the opponent's sleeve; pick the hand."
+      },
+      {
+        "id": "judo-b8",
+        "code": "lapel_grip",
+        "type": "STATE",
+        "key": "g",
+        "category": "judo-c2",
+        "modifier_sets": [
+          "judo-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Holding the opponent's lapel (front of the jacket)."
+      },
+      {
+        "id": "judo-b9",
+        "code": "collar_grip",
+        "type": "STATE",
+        "key": "h",
+        "category": "judo-c2",
+        "modifier_sets": [
+          "judo-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Holding the back of the opponent's collar."
+      },
+      {
+        "id": "judo-b10",
+        "code": "belt_grip",
+        "type": "STATE",
+        "key": "b",
+        "category": "judo-c2",
+        "modifier_sets": [
+          "judo-m0"
+        ],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Holding the opponent's belt."
+      },
+      {
+        "id": "judo-b11",
+        "code": "grip_break",
+        "type": "POINT",
+        "key": "x",
+        "category": "judo-c2",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#3ccf8e",
+        "description": "Breaking or stripping an opponent's grip."
+      },
+      {
+        "id": "judo-b12",
+        "code": "stance_right",
+        "type": "STATE",
+        "key": "r",
+        "category": "judo-c3",
+        "modifier_sets": [],
+        "exclusion_group": "stance",
+        "color": "#ffb547",
+        "description": "Right foot forward (migi shizentai)."
+      },
+      {
+        "id": "judo-b13",
+        "code": "stance_left",
+        "type": "STATE",
+        "key": "l",
+        "category": "judo-c3",
+        "modifier_sets": [],
+        "exclusion_group": "stance",
+        "color": "#ffb547",
+        "description": "Left foot forward (hidari shizentai)."
+      },
+      {
+        "id": "judo-b14",
+        "code": "attack",
+        "type": "POINT",
+        "key": "a",
+        "category": "judo-c4",
+        "modifier_sets": [
+          "judo-m1"
+        ],
+        "exclusion_group": "",
+        "color": "#b37feb",
+        "description": "A throwing attempt; pick the technique group."
+      },
+      {
+        "id": "judo-b15",
+        "code": "ground_work",
+        "type": "STATE",
+        "key": "n",
+        "category": "judo-c4",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#b37feb",
+        "description": "Newaza: both athletes on the ground."
+      },
+      {
+        "id": "judo-b16",
+        "code": "waza_ari",
+        "type": "POINT",
+        "key": "k",
+        "category": "judo-c5",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#2ec4b0",
+        "description": "Waza-ari awarded to this athlete."
+      },
+      {
+        "id": "judo-b17",
+        "code": "ippon",
+        "type": "POINT",
+        "key": "i",
+        "category": "judo-c5",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#2ec4b0",
+        "description": "Ippon awarded to this athlete."
+      },
+      {
+        "id": "judo-b18",
+        "code": "shido",
+        "type": "POINT",
+        "key": "p",
+        "category": "judo-c5",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#2ec4b0",
+        "description": "Penalty (shido) given to this athlete."
+      },
+      {
+        "id": "judo-b19",
+        "code": "hajime",
+        "type": "POINT",
+        "key": "j",
+        "category": "judo-c6",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#ff7eb6",
+        "description": "Referee starts or restarts the contest."
+      },
+      {
+        "id": "judo-b20",
+        "code": "matte",
+        "type": "POINT",
+        "key": "m",
+        "category": "judo-c6",
+        "modifier_sets": [],
+        "exclusion_group": "",
+        "color": "#ff7eb6",
+        "description": "Referee stops the contest."
+      }
+    ],
+    "variables": [
+      {
+        "id": "judo-x0",
+        "name": "year",
+        "description": "Year of the event."
+      },
+      {
+        "id": "judo-x1",
+        "name": "event",
+        "description": "Tournament name."
+      },
+      {
+        "id": "judo-x2",
+        "name": "round",
+        "description": "Round of the contest."
+      },
+      {
+        "id": "judo-x3",
+        "name": "weight_class",
+        "description": "Weight category."
+      },
+      {
+        "id": "judo-x4",
+        "name": "winner",
+        "description": "Name or subject of the winner."
+      }
+    ]
+  }
+}

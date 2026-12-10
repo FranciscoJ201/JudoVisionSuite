@@ -20,7 +20,7 @@ from werkzeug.exceptions import HTTPException
 from . import fsbrowse, measure, models, video
 from .config import CONFIG, WEB_DIR
 from .jobs import JOBS
-from .tools import labeler, limbs, model_store, pose_viewer, topdown
+from .tools import labeler, limbs, model_store, pose_viewer, scoring, scoring_analysis, topdown
 
 TOKEN = secrets.token_urlsafe(24)
 
@@ -194,9 +194,9 @@ def create_app(port):
     @app.route("/api/video/stream")
     @api
     def video_stream():
-        """Stream a video file with HTTP range support so Chrome can seek."""
+        """Stream a video (or, for Behavior Scoring, audio) file with HTTP range support so the browser can seek."""
         path = request.args["path"]
-        if not os.path.isfile(path) or not path.lower().endswith(video.VIDEO_EXTS):
+        if not os.path.isfile(path) or not path.lower().endswith(video.VIDEO_EXTS + scoring.AUDIO_EXTS):
             abort(404)
         return send_file(path, conditional=True)
 
@@ -363,6 +363,13 @@ def create_app(port):
         """Use an existing homography .npy (body: ``video_path``, ``npy_path``)."""
         b = body()
         return topdown.import_matrix(need(b, "video_path"), need(b, "npy_path"))
+
+    @app.route("/api/topdown/arena", methods=["POST"])
+    @api
+    def topdown_arena():
+        """Set the arena size and zones (body: video_path, arena {width, height, unit, zones}, make_default)."""
+        b = body()
+        return topdown.set_arena(need(b, "video_path"), need(b, "arena"), bool(b.get("make_default", True)))
 
     @app.route("/api/topdown/export_csv", methods=["POST"])
     @api
@@ -531,5 +538,189 @@ def create_app(port):
         """Copy trained weights into the models folder (body: path, name, overwrite)."""
         b = body()
         return labeler.install_model(need(b, "path"), need(b, "name"), bool(b.get("overwrite")))
+
+    # ------------------------------------------------------------------
+    # Tool 5: Behavior Scoring
+    # ------------------------------------------------------------------
+    @app.route("/api/scoring/projects")
+    @api
+    def scoring_projects():
+        """All scoring projects (newest first)."""
+        return scoring.list_projects()
+
+    @app.route("/api/scoring/presets")
+    @api
+    def scoring_presets():
+        """Preset ethograms shipped with the suite (judo, mice, primates, ...)."""
+        return scoring.list_presets()
+
+    @app.route("/api/scoring/preset/load", methods=["POST"])
+    @api
+    def scoring_preset_load():
+        """A preset ethogram with fresh ids, for the editor (body: id)."""
+        return scoring.load_preset(need(body(), "id"))
+
+    @app.route("/api/scoring/project/create", methods=["POST"])
+    @api
+    def scoring_project_create():
+        """New project (body: name, description, copy_from: project slug or "preset:<id>")."""
+        b = body()
+        return scoring.create_project(need(b, "name"), b.get("description", ""), b.get("copy_from") or None)
+
+    @app.route("/api/scoring/project/load", methods=["POST"])
+    @api
+    def scoring_project_load():
+        """Project summary, ethogram, settings and observation list (body: slug)."""
+        return scoring.load_project(need(body(), "slug"))
+
+    @app.route("/api/scoring/project/update", methods=["POST"])
+    @api
+    def scoring_project_update():
+        """Rename / describe / change settings (body: slug, name, description, settings)."""
+        b = body()
+        return scoring.update_project(need(b, "slug"), b.get("name"), b.get("description"), b.get("settings"))
+
+    @app.route("/api/scoring/project/duplicate", methods=["POST"])
+    @api
+    def scoring_project_duplicate():
+        """Copy a project (body: slug, name, with_observations)."""
+        b = body()
+        return scoring.duplicate_project(need(b, "slug"), need(b, "name"), bool(b.get("with_observations")))
+
+    @app.route("/api/scoring/project/remove", methods=["POST"])
+    @api
+    def scoring_project_remove():
+        """Move a project to the trash (body: slug)."""
+        return scoring.remove_project(need(body(), "slug"))
+
+    @app.route("/api/scoring/ethogram/save", methods=["POST"])
+    @api
+    def scoring_ethogram_save():
+        """Validate and save the ethogram (body: slug, ethogram, confirm_removals)."""
+        b = body()
+        return scoring.save_ethogram(need(b, "slug"), need(b, "ethogram"), bool(b.get("confirm_removals")))
+
+    @app.route("/api/scoring/ethogram/export", methods=["POST"])
+    @api
+    def scoring_ethogram_export():
+        """Write the ethogram to a JSON file (body: slug, out_path)."""
+        b = body()
+        return scoring.export_ethogram(need(b, "slug"), need(b, "out_path"))
+
+    @app.route("/api/scoring/ethogram/read", methods=["POST"])
+    @api
+    def scoring_ethogram_read():
+        """Read an exported ethogram file for the editor (body: path)."""
+        return scoring.read_ethogram_file(need(body(), "path"))
+
+    @app.route("/api/scoring/obs/list", methods=["POST"])
+    @api
+    def scoring_obs_list():
+        """Observation summaries of a project (body: slug)."""
+        return scoring.list_observations(need(body(), "slug"))
+
+    @app.route("/api/scoring/obs/create", methods=["POST"])
+    @api
+    def scoring_obs_create():
+        """New observation (body: slug, name, type, media_path, date, description, variables, time_offset)."""
+        b = body()
+        return scoring.create_observation(need(b, "slug"), need(b, "name"), b.get("type", "media"),
+                                          b.get("media_path") or None, b.get("date") or None,
+                                          b.get("description", ""), b.get("variables"),
+                                          float(b.get("time_offset") or 0))
+
+    @app.route("/api/scoring/obs/create_folder", methods=["POST"])
+    @api
+    def scoring_obs_create_folder():
+        """One observation per media file in a folder (body: slug, folder)."""
+        b = body()
+        return scoring.create_from_folder(need(b, "slug"), need(b, "folder"))
+
+    @app.route("/api/scoring/obs/load", methods=["POST"])
+    @api
+    def scoring_obs_load():
+        """Full observation with events (body: slug, uid)."""
+        b = body()
+        return scoring.load_observation(need(b, "slug"), need(b, "uid"))
+
+    @app.route("/api/scoring/obs/update", methods=["POST"])
+    @api
+    def scoring_obs_update():
+        """Edit details (body: slug, uid, name, date, description, variables, time_offset, media_duration)."""
+        b = body()
+        md = b.get("media_duration")
+        return scoring.update_observation(need(b, "slug"), need(b, "uid"), b.get("name"), b.get("date"),
+                                          b.get("description"), b.get("variables"),
+                                          None if b.get("time_offset") is None else float(b["time_offset"]),
+                                          None if md is None else float(md))
+
+    @app.route("/api/scoring/obs/relink", methods=["POST"])
+    @api
+    def scoring_obs_relink():
+        """Point an observation at its moved media file (body: slug, uid, media_path)."""
+        b = body()
+        return scoring.relink_media(need(b, "slug"), need(b, "uid"), need(b, "media_path"))
+
+    @app.route("/api/scoring/obs/remove", methods=["POST"])
+    @api
+    def scoring_obs_remove():
+        """Move an observation to the trash (body: slug, uid)."""
+        b = body()
+        return scoring.remove_observation(need(b, "slug"), need(b, "uid"))
+
+    @app.route("/api/scoring/export", methods=["POST"])
+    @api
+    def scoring_export():
+        """BORIS-style tables (body: slug, uids, out_path, fmt tsv|csv, kind events|aggregated|both)."""
+        b = body()
+        return scoring.export_tables(need(b, "slug"), b.get("uids") or [], need(b, "out_path"),
+                                     b.get("fmt", "tsv"), b.get("kind", "events"))
+
+    @app.route("/api/scoring/analysis/<kind>", methods=["POST"])
+    @api
+    def scoring_analysis_run(kind):
+        """
+        Run an analysis (kind: summary, transitions, lag, clustering).
+        Body: slug, selection {uids, subjects, behaviors, subject_mode, include_points,
+        include_states, collapse}, plus criterion / max_lag / window_s (lag) or
+        method / index / window_s / linkage (clustering).
+        """
+        b = body()
+        slug, sel = need(b, "slug"), b.get("selection") or {}
+        if kind == "summary":
+            return scoring_analysis.summary(slug, sel)
+        if kind == "transitions":
+            return scoring_analysis.transitions(slug, sel)
+        if kind == "lag":
+            w = b.get("window_s")
+            return scoring_analysis.lag_sequential(slug, sel, need(b, "criterion"), int(b.get("max_lag", 3)),
+                                                   float(w) if w not in (None, "", 0) else None)
+        if kind == "clustering":
+            return scoring_analysis.clustering(slug, sel, b.get("method", "transition"), b.get("index", "jaccard"),
+                                               float(b.get("window_s") or 2.0), b.get("linkage", "average"))
+        abort(404)
+
+    @app.route("/api/scoring/save_table", methods=["POST"])
+    @api
+    def scoring_save_table():
+        """Write a CSV / TSV table made by the GUI (body: out_path, text, ext)."""
+        b = body()
+        return scoring_analysis.save_text(need(b, "out_path"), b.get("text", ""), b.get("ext", ".csv"))
+
+    @app.route("/api/scoring/save_png", methods=["POST"])
+    @api
+    def scoring_save_png():
+        """Write a chart PNG (body: out_path, data_url)."""
+        b = body()
+        return scoring_analysis.save_png(need(b, "out_path"), need(b, "data_url"))
+
+    @app.route("/api/scoring/obs/save_events", methods=["POST"])
+    @api
+    def scoring_obs_save_events():
+        """Save all events of an observation (body: slug, uid, events, duration, closed, base_modified)."""
+        b = body()
+        d = b.get("duration")
+        return scoring.save_events(need(b, "slug"), need(b, "uid"), b.get("events") or [],
+                                   None if d is None else float(d), b.get("closed"), b.get("base_modified"))
 
     return app

@@ -33,12 +33,16 @@ from ..skeleton import sanitize_filename
 from ..video import probe
 
 # --- constants from TopDownView/config.py ---
-MAP_SIZE = 600                  # top-down map is MAP_SIZE x MAP_SIZE pixels
-MAT_REAL_DIM_METERS = 10.0      # the clicked square is 10 m x 10 m (incl. danger zone)
-METERS_PER_PIXEL = MAT_REAL_DIM_METERS / MAP_SIZE
+MAP_SIZE = 600                  # the calibrated area maps onto MAP_SIZE x MAP_SIZE map units
+MAT_REAL_DIM_METERS = 10.0      # judo default: the clicked square is 10 m x 10 m (incl. danger zone)
 CONF_THRESHOLD = 0.5
-DANGER_RADIUS_M = 4.0           # red circle on the map
-SAFE_RADIUS_M = 2.0             # green circle on the map
+DANGER_RADIUS_M = 4.0           # judo default: red circle on the map
+SAFE_RADIUS_M = 2.0             # judo default: green circle on the map
+ARENA_UNITS = ("m", "cm", "mm", "in", "ft")
+# The arena (the area whose 4 corners are clicked) is user-defined: width x height in any
+# unit plus up to 4 zone radii around its centre. Judo's 10 m mat is only the default.
+DEFAULT_ARENA = {"width": MAT_REAL_DIM_METERS, "height": MAT_REAL_DIM_METERS, "unit": "m",
+                 "zones": [SAFE_RADIUS_M, DANGER_RADIUS_M]}
 TRACKER_YAML = os.path.join(ASSETS_DIR, "judo_tracker.yaml")
 CORNER_NAMES = ["top-left", "top-right", "bottom-right", "bottom-left"]
 
@@ -171,6 +175,91 @@ def import_tracks(video_path, tracks_json_path):
 MIN_CORNER_GAP_PX = 10   # corners closer than this are treated as a double click
 
 
+def _arena_default_path():
+    """
+    Returns:
+        str: Path of the arena size used for videos that have none of their own.
+    """
+    return data_path("topdown", "arena_default.json")
+
+
+def validate_arena(arena):
+    """
+    Check arena settings from the GUI.
+
+    Args:
+        arena (dict): ``width``, ``height`` (> 0), ``unit`` (m, cm, mm, in, ft)
+            and ``zones`` (0-4 radii > 0, in the same unit, drawn as circles
+            around the centre).
+
+    Returns:
+        dict: Cleaned settings (zones sorted).
+
+    Raises:
+        ValueError: If a value is missing or out of range.
+    """
+    try:
+        w, h = float(arena.get("width")), float(arena.get("height"))
+        zones = sorted(float(z) for z in (arena.get("zones") or []))
+    except (TypeError, ValueError):
+        raise ValueError("Width, height and zone radii must be numbers.")
+    unit = str(arena.get("unit") or "m")
+    if not (np.isfinite(w) and np.isfinite(h) and w > 0 and h > 0):
+        raise ValueError("Width and height must be greater than 0.")
+    if unit not in ARENA_UNITS:
+        raise ValueError(f"Unit must be one of: {', '.join(ARENA_UNITS)}.")
+    if len(zones) > 4 or any(not np.isfinite(z) or z <= 0 for z in zones):
+        raise ValueError("Use up to 4 zone radii, each greater than 0.")
+    return {"width": round(w, 6), "height": round(h, 6), "unit": unit, "zones": [round(z, 6) for z in zones]}
+
+
+def _load_arena(video_path):
+    """
+    Arena settings for a video: its own, else the last ones saved as default,
+    else judo's 10 m x 10 m mat with 2 m / 4 m zones.
+
+    Args:
+        video_path (str): Video path.
+
+    Returns:
+        tuple[dict, str]: (settings, source) with source "video", "default" or "builtin".
+    """
+    for path, source in ((os.path.join(_video_dir(video_path), "arena.json"), "video"), (_arena_default_path(), "default")):
+        if os.path.exists(path):
+            try:
+                with open(path) as f:
+                    return validate_arena(json.load(f)), source
+            except (ValueError, OSError):
+                pass
+    return dict(DEFAULT_ARENA), "builtin"
+
+
+def set_arena(video_path, arena, make_default=True):
+    """
+    Save the arena size (and zones) for a video; optionally also as the default
+    for videos that have none.
+
+    Calibration maps the 4 clicked corners onto the map whatever the size, so
+    changing the size never needs a new calibration: positions and distances
+    are simply rescaled.
+
+    Args:
+        video_path (str): Video path.
+        arena (dict): See ``validate_arena``.
+        make_default (bool): Also use these settings for other videos.
+
+    Returns:
+        dict: Same as ``open_video``.
+    """
+    a = validate_arena(arena)
+    with open(os.path.join(_video_dir(video_path), "arena.json"), "w") as f:
+        json.dump(a, f, indent=4)
+    if make_default:
+        with open(_arena_default_path(), "w") as f:
+            json.dump(a, f, indent=4)
+    return open_video(video_path)
+
+
 def _check_corners(src):
     """
     Reject corner sets that cannot describe the mat: two corners on the same
@@ -189,7 +278,7 @@ def _check_corners(src):
         for j in range(i + 1, 4):
             if np.hypot(*(src[i] - src[j])) < MIN_CORNER_GAP_PX:
                 raise ValueError(f"The {CORNER_NAMES[i]} and {CORNER_NAMES[j]} corners are on the same spot. "
-                                 "Click the 4 mat corners again.")
+                                 "Click the 4 arena corners again.")
     # z of the cross product at each corner: all the same sign for a convex outline
     cross = []
     for i in range(4):
@@ -199,12 +288,12 @@ def _check_corners(src):
     side = max(np.hypot(*(src[i] - src[(i + 1) % 4])) for i in range(4))
     tiny = 0.02 * side * side   # cross products / area below this count as "in a line"
     if any(abs(c) < tiny for c in cross):
-        raise ValueError("Three or more corners are in a line. Click the 4 mat corners again.")
+        raise ValueError("Three or more corners are in a line. Click the 4 arena corners again.")
     if not (all(c > 0 for c in cross) or all(c < 0 for c in cross)):
         raise ValueError("The corners make a crossed outline. Click them in order: "
                          "top-left, top-right, bottom-right, bottom-left.")
     if area < tiny:
-        raise ValueError("The corners are almost in a line. Click the 4 mat corners again.")
+        raise ValueError("The corners are almost in a line. Click the 4 arena corners again.")
 
 
 def calibrate(video_path, points):
@@ -229,14 +318,14 @@ def calibrate(video_path, points):
     dst = np.float32([[0, 0], [MAP_SIZE, 0], [MAP_SIZE, MAP_SIZE], [0, MAP_SIZE]])
     matrix = cv2.getPerspectiveTransform(src, dst)
     if not np.all(np.isfinite(matrix)) or abs(np.linalg.det(matrix)) < 1e-12:
-        raise ValueError("These corners do not give a usable calibration. Click the 4 mat corners again.")
+        raise ValueError("These corners do not give a usable calibration. Click the 4 arena corners again.")
     d = _video_dir(video_path)
     np.save(os.path.join(d, "homography.npy"), matrix)
     np.save(_default_matrix_path(), matrix)
     with open(os.path.join(d, "calibration.json"), "w") as f:
         json.dump({"points": [[float(x), float(y)] for x, y in points],
                    "order": CORNER_NAMES, "map_size": MAP_SIZE,
-                   "mat_meters": MAT_REAL_DIM_METERS,
+                   "arena": _load_arena(video_path)[0],
                    "created": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=4)
     return open_video(video_path)
 
@@ -300,7 +389,7 @@ def _load_tracks(video_path):
         return {int(k): v for k, v in json.load(f).items()}, p
 
 
-def _map_tracks(tracks, matrix):
+def _map_tracks(tracks, matrix, arena=None):
     """
     Project every foot point onto the map and compute the radial distance
     from the mat centre, vectorised over the whole video in one call.
@@ -308,12 +397,17 @@ def _map_tracks(tracks, matrix):
     Args:
         tracks (dict): frame -> list of {id, box, foot}.
         matrix (numpy.ndarray | None): Homography (None = not calibrated).
+        arena (dict | None): Arena settings (``_load_arena``); default judo 10 m.
 
     Returns:
         dict: frame (str) -> list of rows
-        ``[id, x1, y1, x2, y2, map_x, map_y, dist_m, inside]`` where map values
-        are None without a matrix and ``inside`` is 1 when the point lands on
-        the 600x600 map (TopDownView's "player" test) else 0.
+        ``[id, x1, y1, x2, y2, map_x, map_y, dist, inside, arena_x, arena_y]``
+        where ``map_x / map_y`` are map units (0-600 across the calibrated
+        area), ``arena_x / arena_y`` the same position in the arena's unit
+        (0 at the top-left corner), ``dist`` the distance from the arena centre
+        in that unit, and ``inside`` is 1 when the point lands inside the
+        calibrated area (TopDownView's "player" test) else 0. Map values are
+        None without a matrix.
     """
     flat = [(f, t) for f in sorted(tracks) for t in tracks[f]]
     mapped = None
@@ -321,16 +415,19 @@ def _map_tracks(tracks, matrix):
         feet = np.float32([t["foot"] for _, t in flat]).reshape(-1, 1, 2)
         mapped = cv2.perspectiveTransform(feet, matrix).reshape(-1, 2)
     out = {str(f): [] for f in tracks}
-    c = MAP_SIZE / 2
+    a = arena or DEFAULT_ARENA
+    sx, sy = a["width"] / MAP_SIZE, a["height"] / MAP_SIZE     # map units -> arena units (per axis)
     for n, (f, t) in enumerate(flat):
         x1, y1, x2, y2 = (round(v, 1) for v in t["box"])
         if mapped is None:
-            out[str(f)].append([t["id"], x1, y1, x2, y2, None, None, None, 0])
+            out[str(f)].append([t["id"], x1, y1, x2, y2, None, None, None, 0, None, None])
             continue
         mx, my = float(mapped[n, 0]), float(mapped[n, 1])
         inside = int(0 <= mx <= MAP_SIZE and 0 <= my <= MAP_SIZE)
-        dist_m = float(np.hypot(mx - c, my - c)) * METERS_PER_PIXEL
-        out[str(f)].append([t["id"], x1, y1, x2, y2, round(mx, 1), round(my, 1), round(dist_m, 3), inside])
+        ax, ay = mx * sx, my * sy
+        dist = float(np.hypot(ax - a["width"] / 2, ay - a["height"] / 2))
+        out[str(f)].append([t["id"], x1, y1, x2, y2, round(mx, 1), round(my, 1), round(dist, 3), inside,
+                            round(ax, 3), round(ay, 3)])
     return out
 
 
@@ -344,8 +441,8 @@ def open_video(video_path):
     Returns:
         dict: ``video`` (probe info), ``tracks_path`` (or None), ``meta``,
         ``frames`` (see ``_map_tracks``; None without tracks), ``ids``,
-        ``calibration`` ({source, points, matrix}) and map constants
-        ``map_size``, ``mat_meters``, ``danger_m``, ``safe_m``.
+        ``calibration`` ({source, points, matrix}), ``arena`` (settings,
+        see ``validate_arena``), ``arena_source`` and ``map_size``.
     """
     info = probe(video_path)
     tracks, tracks_path = _load_tracks(video_path)
@@ -360,22 +457,24 @@ def open_video(video_path):
     if os.path.exists(os.path.join(d, "meta.json")):
         with open(os.path.join(d, "meta.json")) as f:
             meta = json.load(f)
+    arena, arena_source = _load_arena(video_path)
     ids = sorted({t["id"] for v in (tracks or {}).values() for t in v})
     return {
         "video": info, "tracks_path": tracks_path, "meta": meta,
-        "frames": _map_tracks(tracks, matrix) if tracks is not None else None,
+        "frames": _map_tracks(tracks, matrix, arena) if tracks is not None else None,
         "ids": ids,
         "calibration": {"source": source, "points": points,
                         "matrix": matrix.tolist() if matrix is not None else None},
-        "map_size": MAP_SIZE, "mat_meters": MAT_REAL_DIM_METERS,
-        "danger_m": DANGER_RADIUS_M, "safe_m": SAFE_RADIUS_M, "corners": CORNER_NAMES,
+        "map_size": MAP_SIZE, "arena": arena, "arena_source": arena_source, "corners": CORNER_NAMES,
     }
 
 
 def export_csv(video_path, out_path=None):
     """
     Write every tracked point with its map position and radial distance to CSV
-    (new; TopDownView only showed distances live).
+    (new; TopDownView only showed distances live). Distances and arena
+    positions use the arena's unit; ``zone`` is 0 inside the first zone
+    circle, 1 between the first and second, and so on.
 
     Args:
         video_path (str): Video with tracks and a calibration.
@@ -390,18 +489,24 @@ def export_csv(video_path, out_path=None):
         raise ValueError("No tracks for this video yet.")
     matrix, _ = _load_matrix(video_path)
     if matrix is None:
-        raise ValueError("Calibrate the mat first.")
+        raise ValueError("Calibrate the arena first.")
     info = probe(video_path)
-    mapped = _map_tracks(tracks, matrix)
+    arena, _ = _load_arena(video_path)
+    mapped = _map_tracks(tracks, matrix, arena)
+    u = arena["unit"]
     path = output_path(os.path.join(_video_dir(video_path), "radial_distances.csv"), out_path, ".csv")
     rows = 0
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
+        # Column names keep TopDownView's meaning; the unit follows the arena settings
+        # (so with the judo default the distance column is still dist_from_center_m).
         w.writerow(["frame", "time_s", "id", "foot_x", "foot_y", "map_x", "map_y",
-                    "dist_from_center_m", "on_mat"])
+                    f"dist_from_center_{u}", "on_mat", f"arena_x_{u}", f"arena_y_{u}", "zone"])
+        zones = arena["zones"]
         for fr in sorted(tracks):
             for t, row in zip(tracks[fr], mapped[str(fr)]):
+                zone = "" if row[7] is None else sum(1 for z in zones if row[7] > z)
                 w.writerow([fr, round(fr / info["fps"], 3), t["id"], round(t["foot"][0], 1),
-                            round(t["foot"][1], 1), row[5], row[6], row[7], row[8]])
+                            round(t["foot"][1], 1), row[5], row[6], row[7], row[8], row[9], row[10], zone])
                 rows += 1
     return {"path": path, "rows": rows}

@@ -810,7 +810,7 @@ export default {
       if (!(await confirmDialog('Start training?', `Train ${model} on the ${task} split for up to ${params.epochs} epochs (batch ${params.batch}, imgsz ${params.imgsz}, device ${deviceSel.value || 'auto'}).\nThis can take hours; it runs in the background (Jobs → Cancel stops it).\nOutput: data/labeler/runs/${task}/`, 'Train'))) return;
       const r = await runJob(api.post('/api/labeler/train', { task, model, ...params, device: deviceSel.value }), jobEl);
       refreshRuns();
-      if (r?.best) offerInstall(r.best, `${model.replace(/\.pt$/, '')}-judo-${task}`);
+      if (r?.best) offerInstall(r.best, `${model.replace(/\.pt$/, '')}-custom-${task}`);
     }
 
     /**

@@ -10,7 +10,8 @@
  * and maps every foot point; this file only draws and collects clicks.
  */
 import * as api from '../api.js';
-import { h, guard, toast, pickFile, runJob, EXT, basename, confirmDialog, choiceDialog, saveAs, safeName, DATA_DIR, trackingSummary } from '../ui.js';
+import { h, guard, toast, pickFile, runJob, EXT, basename, confirmDialog, choiceDialog, saveAs, safeName, DATA_DIR, trackingSummary,
+  openModal, closeModal } from '../ui.js';
 import { Stage, Transport, VideoSource, FrameSource } from '../stage.js';
 import { idColor, drawLabel } from '../skeleton.js';
 
@@ -49,8 +50,9 @@ export default {
     const transportEl = h('div');
     const mapCanvas = h('canvas.td-map-canvas');
     const statsEl = h('div.td-stats');
-    const mapCol = h('div.td-map', {}, h('div.td-map-title', { text: 'Top-down mat (10 m × 10 m)' }), mapCanvas,
-      h('div.td-map-title', { text: 'Distance from mat centre' }), statsEl);
+    const mapTitle = h('div.td-map-title', { text: 'Top-down arena' });
+    const mapCol = h('div.td-map', {}, mapTitle, mapCanvas,
+      h('div.td-map-title', { text: 'Distance from arena centre' }), statsEl);
     const workspace = h('div.workspace', {}, h('div.td-row', {}, stageEl, mapCol), transportEl);
     root.append(side, workspace);
 
@@ -75,8 +77,9 @@ export default {
     const importBtn = h('button.btn', { text: 'Import existing tracks JSON…', disabled: true, onclick: () => importTracks() });
     const csvBtn = h('button.btn', { text: 'Export distances CSV', disabled: true, onclick: () => exportCsv() });
     const calStatus = h('div.note');
+    const arenaEl = h('span.note.grow');
     const calPrompt = h('div.td-prompt', { hidden: true });
-    const calBtn = h('button.btn.primary', { text: 'Calibrate mat', disabled: true, onclick: () => startCalibration() });
+    const calBtn = h('button.btn.primary', { text: 'Calibrate arena', disabled: true, onclick: () => startCalibration() });
     const undoBtn = h('button.btn.small', { text: 'Undo point', hidden: true, onclick: () => { S.points.pop(); updateCalUI(); stage.redraw(); } });
     const cancelBtn = h('button.btn.small', { text: 'Cancel', hidden: true, onclick: () => stopCalibration() });
     const matrixBtn = h('button.btn', { text: 'Import homography .npy…', disabled: true, onclick: () => importMatrix() });
@@ -95,14 +98,16 @@ export default {
       h('div.row', {}, h('label', { text: 'conf' }), confInput, h('span.note', { text: 'detect model from the top bar' })),
       h('div.stack', {}, trackBtn, importBtn),
       progress,
-      h('h4', { text: 'Mat calibration' }),
+      h('h4', { text: 'Arena calibration' }),
+      h('div.note', { text: 'The arena is the rectangle you calibrate on the video, with your own size and zones. Judo: the 10 m × 10 m contest area of the mat. Mice: e.g. the 40 cm × 40 cm floor of an open-field box.' }),
+      h('div.row', {}, arenaEl, h('button.btn.small', { text: 'Change size…', title: 'Arena width, height, unit and zone circles', onclick: () => editArena() })),
       calStatus,
       h('div.stack', {}, calBtn), calPrompt, h('div.row', {}, undoBtn, cancelBtn),
       h('div.stack', {}, matrixBtn),
       h('h4', { text: 'Display' }),
-      chk('Show off-mat detections', 'showOff', 'Grey boxes / dots for people outside the 10 m square (referees, coaches, crowd)'),
-      chk('Show mat outline on video', 'showPoly'),
-      chk('Trails on map', 'trails', `Last ${TRAIL_FRAMES} frames of each on-mat ID`),
+      chk('Show detections outside the arena', 'showOff', 'Grey boxes / dots for anyone outside the calibrated square (judo: referees, coaches, crowd; mice: e.g. the experimenter\'s hand)'),
+      chk('Show arena outline on video', 'showPoly'),
+      chk('Trails on map', 'trails', `Last ${TRAIL_FRAMES} frames of each ID inside the arena`),
       h('div.field', {}, h('span', { text: 'IDs (click to hide/show)' }), idsEl),
       h('h4', { text: 'Export' }),
       h('div.stack', {}, csvBtn), outputEl,
@@ -151,7 +156,7 @@ export default {
       }
       for (const b of [trackBtn, importBtn, calBtn, matrixBtn]) b.disabled = false;
       csvBtn.disabled = !(d.frames && d.calibration.matrix);
-      renderInfo(); renderIds(); updateCalUI(); stage.redraw(); drawMap(); transport.update();
+      renderInfo(); renderIds(); updateCalUI(); renderArena(); stage.redraw(); drawMap(); transport.update();
       if (newVideo && !d.frames) toast('No tracks for this video yet: run tracking or import an existing tracks JSON.', 'warn', 6000);
     }
 
@@ -261,7 +266,7 @@ export default {
       if (S.points.length < 4) return;
       const d = await guard(() => api.post('/api/topdown/calibrate', { video_path: v.path, points: S.points }));
       S.points = [];
-      if (d) { S.calibrating = false; toast('Mat calibrated and saved for this video', 'ok'); await load(v.path); }
+      if (d) { S.calibrating = false; toast('Arena calibrated and saved for this video', 'ok'); await load(v.path); }
       else { updateCalUI(); stage.redraw(); }   // rejected (error shown): stay in calibration and click the 4 corners again
     }
 
@@ -272,7 +277,7 @@ export default {
         : c.source === 'default' ? 'Using the last calibration made (another video). Recalibrate if the camera differs.'
           : 'Not calibrated: the map is empty until you calibrate.';
       calStatus.className = `note${c && c.source !== 'video' ? ' warn' : ''}`;
-      calBtn.textContent = c?.matrix ? 'Re-calibrate mat' : 'Calibrate mat';
+      calBtn.textContent = c?.matrix ? 'Re-calibrate arena' : 'Calibrate arena';
       calBtn.hidden = S.calibrating;
       undoBtn.hidden = cancelBtn.hidden = calPrompt.hidden = !S.calibrating;
       undoBtn.disabled = !S.points.length;
@@ -280,7 +285,7 @@ export default {
         const n = S.points.length;
         if (n >= 4) { calPrompt.replaceChildren(h('b', { text: 'Computing homography…' })); return; }
         calPrompt.replaceChildren(h('b', { text: `Click the ${S.d.corners[n].toUpperCase()} corner` }), ` (${n + 1}/4)`,
-          h('div.note', { text: 'Corners of the 10 m × 10 m square (outer edge of the red zone), in the order top-left → top-right → bottom-right → bottom-left as seen in the video.' }));
+          h('div.note', { text: 'Corners of the arena (judo: the 10 m × 10 m contest area, outer edge of the red zone), in the order top-left → top-right → bottom-right → bottom-left as seen in the video. The top-left → top-right side is the arena\'s width.' }));
       }
     }
 
@@ -339,6 +344,69 @@ export default {
       c.restore();
     }
 
+    /** Arena settings of the open video (judo 10 m default before one is open). */
+    const arena = () => S.d?.arena || { width: 10, height: 10, unit: 'm', zones: [2, 4] };
+
+    /**
+     * Number without trailing zeros.
+     * @param {number} v - Value.
+     * @returns {string}
+     */
+    const num = (v) => String(+Number(v).toFixed(3));
+
+    /**
+     * Zone label for a distance, e.g. "within 2 m", "2–4 m", "outside 4 m".
+     * @param {number} d - Distance from the centre.
+     * @returns {string}
+     */
+    function zoneLabel(d) {
+      const { zones, unit } = arena();
+      if (!zones.length) return '';
+      const k = zones.filter((z) => d > z).length;
+      if (k === 0) return `within ${num(zones[0])} ${unit}`;
+      if (k === zones.length) return `outside ${num(zones[k - 1])} ${unit}`;
+      return `${num(zones[k - 1])}–${num(zones[k])} ${unit}`;
+    }
+
+    /** Show the arena size in the side panel and map title. */
+    function renderArena() {
+      const a = arena();
+      const src = S.d?.arena_source === 'video' ? '' : S.d?.arena_source === 'default' ? ' (default)' : ' (judo default)';
+      arenaEl.textContent = `Size ${num(a.width)} × ${num(a.height)} ${a.unit}${a.zones.length ? ` · zones ${a.zones.map(num).join(', ')} ${a.unit}` : ''}${src}`;
+      mapTitle.textContent = `Top-down arena (${num(a.width)} × ${num(a.height)} ${a.unit})`;
+    }
+
+    /** Ask for the arena size, unit and zone radii, then save them. */
+    async function editArena() {
+      if (!S.d) { toast('Open a video first.', 'warn'); return; }
+      const a = arena();
+      const w = h('input', { type: 'number', value: a.width, min: 0, step: 'any' });
+      const hh = h('input', { type: 'number', value: a.height, min: 0, step: 'any' });
+      const unit = h('select', {}, ...['m', 'cm', 'mm', 'in', 'ft'].map((u) => h('option', { value: u, text: u })));
+      unit.value = a.unit;
+      const zones = h('input', { type: 'text', value: a.zones.map(num).join(', '), placeholder: 'e.g. 2, 4' });
+      const def = h('input', { type: 'checkbox', checked: true });
+      const preset = (pw, ph, pu, pz) => { w.value = pw; hh.value = ph; unit.value = pu; zones.value = pz; };
+      const body = h('div', {},
+        h('div.form-grid', {},
+          h('label', { text: 'Width' }), w, h('label', { text: 'Height' }), hh, h('label', { text: 'Unit' }), unit,
+          h('label', { text: 'Zone radii' }), h('div', {}, zones, h('div.note', { text: 'Circles around the centre, in the same unit, comma-separated (up to 4; leave empty for none).' })),
+          h('label', { text: 'Other videos' }), h('label.row', {}, def, 'Also use for videos without their own size')),
+        h('div.row', { style: { marginTop: '10px' } }, h('span.muted', { text: 'Examples:' }),
+          h('button.btn.small', { text: 'Judo mat 10 × 10 m', onclick: () => preset(10, 10, 'm', '2, 4') }),
+          h('button.btn.small', { text: 'Mouse open field 40 × 40 cm', onclick: () => preset(40, 40, 'cm', '10, 15') })),
+        h('div.note', { text: 'Width = the top-left → top-right side of the calibrated area. Changing the size does not need a new calibration: positions and distances are rescaled.' }));
+      const ok = await openModal('Arena size', body, [h('button.btn', { text: 'Cancel', onclick: () => closeModal(null) }),
+        h('button.btn.primary', { text: 'Save', onclick: () => closeModal(true) })]);
+      if (!ok) return;
+      const z = zones.value.split(',').map((x) => x.trim()).filter(Boolean).map(Number);
+      const d = await guard(() => api.post('/api/topdown/arena', { video_path: S.d.video.path, make_default: def.checked,
+        arena: { width: Number(w.value), height: Number(hh.value), unit: unit.value, zones: z } }));
+      if (!d) return;
+      S.d = d; renderArena(); renderInfo(); drawMap(); stage.redraw();
+      toast('Arena size saved', 'ok');
+    }
+
     /** Draw the top-down map and the distance list for the current frame. */
     function drawMap() {
       const dpr = window.devicePixelRatio || 1;
@@ -349,25 +417,32 @@ export default {
       const M = S.d?.map_size || 600;
       const k = (W * dpr) / M;
       c.setTransform(k, 0, 0, k, 0, 0);
-      c.fillStyle = '#fff'; c.fillRect(0, 0, M, M);
-      const pxPerM = M / (S.d?.mat_meters || 10);
-      c.lineWidth = 2; c.strokeStyle = '#e03131';
-      c.beginPath(); c.arc(M / 2, M / 2, (S.d?.danger_m || 4) * pxPerM, 0, Math.PI * 2); c.stroke();
-      c.lineWidth = 1; c.strokeStyle = '#2f9e44';
-      c.beginPath(); c.arc(M / 2, M / 2, (S.d?.safe_m || 2) * pxPerM, 0, Math.PI * 2); c.stroke();
+      // The calibrated area always spans 0..M map units on both axes; draw it with the arena's real proportions.
+      const a = arena();
+      const big = Math.max(a.width, a.height);
+      const rw = (M * a.width) / big, rh = (M * a.height) / big, ox = (M - rw) / 2, oy = (M - rh) / 2;
+      const X = (mx) => ox + (mx / M) * rw, Y = (my) => oy + (my / M) * rh;
+      const perUnit = rw / a.width;
+      c.fillStyle = '#d0d0d0'; c.fillRect(0, 0, M, M);
+      c.fillStyle = '#fff'; c.fillRect(ox, oy, rw, rh);
+      const zc = ['#2f9e44', '#f08c00', '#e03131', '#9c36b5'];
+      a.zones.forEach((r, i) => {
+        c.lineWidth = i === a.zones.length - 1 ? 2 : 1; c.strokeStyle = a.zones.length === 2 ? ['#2f9e44', '#e03131'][i] : zc[i];
+        c.beginPath(); c.arc(M / 2, M / 2, r * perUnit, 0, Math.PI * 2); c.stroke();
+      });
       c.fillStyle = '#adb5bd'; c.beginPath(); c.arc(M / 2, M / 2, 3, 0, Math.PI * 2); c.fill();
 
       const stats = [];
       if (!S.d?.calibration?.matrix || !S.d.frames) {
         c.fillStyle = '#868e96'; c.font = '20px sans-serif'; c.textAlign = 'center';
-        c.fillText(!S.d ? 'Open a video' : !S.d.frames ? 'No tracks yet' : 'Calibrate the mat', M / 2, M / 2 - 30);
+        c.fillText(!S.d ? 'Open a video' : !S.d.frames ? 'No tracks yet' : 'Calibrate the arena', M / 2, M / 2 - 30);
         statsEl.replaceChildren(h('div.note', { text: '–' }));
         return;
       }
       if (S.trails) {
         const trail = new Map();
         for (let f = Math.max(0, stage.frame - TRAIL_FRAMES); f <= stage.frame; f++) {
-          for (const [id, , , , , mx, my, , inside] of rows(f)) if (inside) (trail.get(id) || trail.set(id, []).get(id)).push([mx, my]);
+          for (const [id, , , , , mx, my, , inside] of rows(f)) if (inside) (trail.get(id) || trail.set(id, []).get(id)).push([X(mx), Y(my)]);
         }
         for (const [id, pts] of trail) {
           c.strokeStyle = idColor(id); c.globalAlpha = 0.5; c.lineWidth = 2; c.beginPath();
@@ -376,20 +451,20 @@ export default {
       }
       for (const [id, , , , , mx, my, dist, inside] of rows()) {
         if (inside) {
-          c.fillStyle = idColor(id); c.beginPath(); c.arc(mx, my, 9, 0, Math.PI * 2); c.fill();
+          c.fillStyle = idColor(id); c.beginPath(); c.arc(X(mx), Y(my), 9, 0, Math.PI * 2); c.fill();
           c.strokeStyle = '#000'; c.lineWidth = 1; c.stroke();
-          c.fillStyle = '#000'; c.font = '600 14px sans-serif'; c.textAlign = 'left'; c.fillText(String(id), mx + 12, my + 5);
+          c.fillStyle = '#000'; c.font = '600 14px sans-serif'; c.textAlign = 'left'; c.fillText(String(id), X(mx) + 12, Y(my) + 5);
           stats.push([id, dist]);
         } else if (S.showOff && mx >= -10 && mx <= M + 10 && my >= -10 && my <= M + 10) {
-          c.fillStyle = '#adb5bd'; c.beginPath(); c.arc(mx, my, 6, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#adb5bd'; c.beginPath(); c.arc(X(mx), Y(my), 6, 0, Math.PI * 2); c.fill();
         }
       }
       statsEl.replaceChildren(...(stats.length
-        ? stats.sort((a, b) => a[0] - b[0]).map(([id, dist]) => h('div.td-stat', {},
+        ? stats.sort((x, y) => x[0] - y[0]).map(([id, dist]) => h('div.td-stat', {},
           h('span.td-dot', { style: { background: idColor(id) } }), h('span', { text: `ID ${id}` }),
-          h('span.mono', { text: `${dist.toFixed(2)} m` }),
-          h('span.note', { text: dist > (S.d.danger_m || 4) ? 'outside 4 m' : dist > (S.d.safe_m || 2) ? '2–4 m' : 'centre' })))
-        : [h('div.note', { text: 'Nobody on the mat this frame' })]));
+          h('span.mono', { text: `${num(dist.toFixed(2))} ${a.unit}` }),
+          h('span.note', { text: zoneLabel(dist) })))
+        : [h('div.note', { text: 'Nobody inside the arena this frame' })]));
     }
 
     // ------------------------------------------------------------------

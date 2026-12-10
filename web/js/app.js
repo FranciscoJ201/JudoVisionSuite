@@ -16,6 +16,7 @@ import viewer from './tools/viewer.js';
 import topdown from './tools/topdown.js';
 import limbs from './tools/limbs.js';
 import labeler from './tools/labeler.js';
+import scoring from './tools/scoring/index.js';
 import modelsTab from './tools/models.js';
 
 const TOOLS = [
@@ -23,6 +24,7 @@ const TOOLS = [
   topdown,
   limbs,
   labeler,
+  scoring,
   modelsTab,
 ];
 
