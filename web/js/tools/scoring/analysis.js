@@ -14,7 +14,7 @@
  * Every table can be saved as CSV and every chart as PNG.
  */
 import * as api from '../../api.js';
-import { h, guard, toast, saveAs } from '../../ui.js';
+import { h, guard, toast, saveAs, basename } from '../../ui.js';
 import { barChart, heatmap, networkChart, lineChart, dendrogram } from './charts.js';
 
 const TABS = [['summary', 'Summary'], ['transitions', 'Transitions'], ['lag', 'Lag sequential'], ['clustering', 'Clustering']];
@@ -199,7 +199,7 @@ export default {
       const outp = await saveAs({ title: 'Save table', kind: 'scoring_analysis_csv', ext: '.csv', defaultDir: `${shared.project.path}/exports`, defaultName: `${name}.csv` });
       if (!outp) return;
       const r = await guard(() => api.post('/api/scoring/save_table', { out_path: outp, text: toCsv(cols, rows), ext: '.csv' }));
-      if (r) toast(`Saved ${r.path.split('/').pop()}`, 'ok');
+      if (r) toast(`Saved ${basename(r.path)}`, 'ok');
     }
 
     /**
@@ -211,7 +211,7 @@ export default {
       const outp = await saveAs({ title: 'Save chart', kind: 'scoring_analysis_png', ext: '.png', defaultDir: `${shared.project.path}/exports`, defaultName: `${name}.png` });
       if (!outp) return;
       const r = await guard(() => api.post('/api/scoring/save_png', { out_path: outp, data_url: c.toDataURL('image/png') }));
-      if (r) toast(`Saved ${r.path.split('/').pop()}`, 'ok');
+      if (r) toast(`Saved ${basename(r.path)}`, 'ok');
     }
 
     // ------------------------------------------------------------------

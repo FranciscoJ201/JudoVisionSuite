@@ -6,6 +6,7 @@ uses its own file picker, backed by these functions.
 """
 
 import os
+import string
 import time
 
 from .config import CONFIG, SUITE_ROOT
@@ -17,8 +18,9 @@ def roots():
 
     Returns:
         list[dict]: ``{"label", "path"}`` entries (suite, its data folder,
-        the folder the suite is in (labelled with its own name), home, plus
-        ``browse_roots`` from config.json).
+        the folder the suite is in (labelled with its own name), home,
+        ``browse_roots`` from config.json, and on Windows every drive letter
+        that exists, so other drives can be reached).
     """
     items = [
         ("JudoVisionSuite data", CONFIG["data_dir"]),
@@ -26,8 +28,13 @@ def roots():
         ("Home", os.path.expanduser("~")),
     ]
     for p in CONFIG["browse_roots"]:
-        if all(os.path.normpath(p) != os.path.normpath(q) for _, q in items):
+        if all(os.path.normcase(os.path.normpath(p)) != os.path.normcase(os.path.normpath(q)) for _, q in items):
             items.append((os.path.basename(p) or p, p))
+    if os.name == "nt":
+        for letter in string.ascii_uppercase:
+            drive = f"{letter}:\\"
+            if os.path.exists(drive):
+                items.append((f"Drive {letter}:", drive))
     return [{"label": label, "path": p} for label, p in items if os.path.isdir(p)]
 
 
@@ -43,13 +50,18 @@ def list_dir(path, exts=None, show_hidden=False, nearest=False):
         show_hidden (bool): Include dot-files.
         nearest (bool): If ``path`` does not exist (e.g. an output folder that
             has not been created yet), list its nearest existing parent instead.
+        A path that is a file lists the folder it is in (the GUI may have
+        remembered a file path, e.g. from older versions on Windows).
 
     Returns:
-        dict: ``path`` (absolute), ``parent`` (or None at filesystem root) and
+        dict: ``path`` (absolute), ``parent`` (or None at filesystem root),
+        ``sep`` (the system's path separator, "/" or "\\"), and
         ``entries``: list of ``{"name", "path", "is_dir", "size", "mtime"}``,
         folders first then files, each alphabetical.
     """
     path = os.path.abspath(os.path.expanduser(path or CONFIG["data_dir"]))
+    if os.path.isfile(path):
+        path = os.path.dirname(path)
     while nearest and not os.path.isdir(path) and os.path.dirname(path) != path:
         path = os.path.dirname(path)
     if not os.path.isdir(path):
@@ -73,5 +85,5 @@ def list_dir(path, exts=None, show_hidden=False, nearest=False):
         (dirs if is_dir else files).append(item)
     key = lambda e: e["name"].lower()
     parent = os.path.dirname(path)
-    return {"path": path, "parent": parent if parent != path else None,
+    return {"path": path, "parent": parent if parent != path else None, "sep": os.sep,
             "entries": sorted(dirs, key=key) + sorted(files, key=key)}

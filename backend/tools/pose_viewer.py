@@ -27,7 +27,7 @@ import cv2
 import numpy as np
 
 from .. import measure
-from ..config import data_path, output_path
+from ..config import data_path, output_path, same_path
 from ..models import fresh_model, require_task
 from ..skeleton import COCO17_EDGES, SMPL24_EDGES, sanitize_filename
 from ..video import probe
@@ -350,7 +350,7 @@ def find_previous_tracking(video_path):
         except (OSError, ValueError):
             meta = {}
     saved_video = meta.get("video_path")
-    same = not saved_video or os.path.abspath(saved_video) == os.path.abspath(video_path)
+    same = not saved_video or same_path(saved_video, video_path)
     return {"exists": True, "json_path": json_path, "meta": meta,
             "detections": meta.get("detections"), "same_video": same}
 
@@ -758,7 +758,7 @@ def render_overlay(job, json_path, video_path=None, min_conf=0.3, target_id=None
     stem = os.path.splitext(os.path.basename(json_path))[0]
     out = output_path(None, out_path, ".mp4") if out_path else \
         data_path("pose", "renders", f"{stem}_{'blank' if blank else 'overlay'}.mp4")
-    if video_path and os.path.abspath(out) == os.path.abspath(video_path):
+    if video_path and same_path(out, video_path):
         raise ValueError("Choose a different file name: this is the source video being read.")
     writer = _open_writer(out, fps, (w, h))
     cap = cv2.VideoCapture(video_path) if (video_path and not blank) else None

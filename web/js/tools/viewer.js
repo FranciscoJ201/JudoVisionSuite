@@ -17,7 +17,7 @@
  */
 import * as api from '../api.js';
 import { h, guard, toast, pickFile, runJob, EXT, basename, saveAs, DATA_DIR, choiceDialog, trackingSummary, formDialog,
-  confirmDialog, measureOutRoot, setMeasureOutRoot, measureReference } from '../ui.js';
+  confirmDialog, measureOutRoot, setMeasureOutRoot, measureReference, pathTail } from '../ui.js';
 import { Stage, Transport, VideoSource, FrameSource, BlankSource } from '../stage.js';
 import { idColor, drawSkeleton, drawLabel, kpOk, LIMB_SEGMENTS, TAB10, KEYPOINT_NAMES } from '../skeleton.js';
 import { Viewer3D } from './viewer3d.js';
@@ -520,7 +520,7 @@ export default {
         if (!(await confirmDialog('Replace measurement?', `${form.fighter} already has a measurement for frame ${frame} of this video. Replace it?`, 'Replace', true))) return;
         res = await guard(() => api.post('/api/pose/save_measurement', { ...body, overwrite: true }));
       }
-      if (res) { showOutput('Measurement saved', res.path); toast(`Saved ${res.path.split('/').slice(-2).join('/')}`, 'ok'); stage.redraw(); updateScaleInfo(); }
+      if (res) { showOutput('Measurement saved', res.path); toast(`Saved ${pathTail(res.path, 2)}`, 'ok'); stage.redraw(); updateScaleInfo(); }
     }
 
     /** Export the chosen frame range in the original JSON format. */

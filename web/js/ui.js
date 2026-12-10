@@ -185,7 +185,9 @@ export async function pickFile({ title, exts = null, folder = false, memoryKey =
   const nameInput = h('input', { type: 'text', value: defaultName, spellcheck: false });
   const okBtn = h('button.btn.primary', { text: save ? 'Save' : folder ? 'Use this folder' : 'Open' });
 
-  const choose = (p) => { localStorage.setItem(memKey, folder ? p : p.replace(/\/[^/]*$/, '')); closeModal(p); };
+  let sep = '/';                  // path separator reported by Python ('\\' on Windows)
+  // Remember the folder being shown (never cut a file path apart: Windows uses '\\').
+  const choose = (p) => { localStorage.setItem(memKey, folder ? p : current); closeModal(p); };
 
   /** Save mode: validate the typed name, ask once before replacing, then close. */
   function trySave() {
@@ -193,8 +195,9 @@ export async function pickFile({ title, exts = null, folder = false, memoryKey =
     if (!name || /[/\\]/.test(name) || /^\.+$/.test(name)) { toast('Enter a file name (no slashes).', 'warn'); nameInput.focus(); return; }
     const ext = exts && exts[0];
     if (ext && !exts.some((e) => name.toLowerCase().endsWith(e))) name += ext;
-    const full = `${current.replace(/\/$/, '')}/${name}`;
-    if (names.has(name) && armed !== full) {
+    const full = current.endsWith(sep) ? `${current}${name}` : `${current}${sep}${name}`;
+    const exists = sep === '\\' ? [...names].some((n) => n.toLowerCase() === name.toLowerCase()) : names.has(name);   // Windows names ignore case
+    if (exists && armed !== full) {
       armed = full;
       status.textContent = `${name} already exists here. Click Replace to overwrite it.`;
       status.style.color = 'var(--warn)';
@@ -213,7 +216,7 @@ export async function pickFile({ title, exts = null, folder = false, memoryKey =
   async function load(dir) {
     const res = await guard(() => api.get('/api/fs/list', { path: dir, exts: (exts || []).join(','), nearest: save ? '1' : '' }));
     if (!res) return;
-    current = res.path; selected = folder ? res.path : null;
+    current = res.path; selected = folder ? res.path : null; sep = res.sep || '/';
     names = new Set(res.entries.filter((e) => !e.is_dir).map((e) => e.name));
     pathInput.value = res.path;
     status.textContent = folder || save ? res.path : '';
@@ -372,7 +375,16 @@ export function fmtSize(n) {
 }
 
 /** Last path component. @param {string} p @returns {string} */
-export const basename = (p) => (p || '').split('/').pop();
+/**
+ * Last part(s) of a path, for display; works with "/" and Windows "\\" paths.
+ * @param {string} p - Path.
+ * @param {number} [n=1] - How many trailing parts (joined with "/").
+ * @returns {string}
+ */
+export const pathTail = (p, n = 1) => (p || '').split(/[\\/]/).filter(Boolean).slice(-n).join('/');
+
+/** File name of a path ("/" or "\\" separators). @param {string} p @returns {string} */
+export const basename = (p) => pathTail(p, 1);
 
 // ---------------------------------------------------------------------------
 // Jobs drawer

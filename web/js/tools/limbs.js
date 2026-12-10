@@ -15,7 +15,7 @@
  * nose -> mid-ankle reference line and "Ref H" label, everyone else in red.
  */
 import * as api from '../api.js';
-import { h, guard, toast, pickFile, EXT, formDialog, confirmDialog, DATA_DIR, measureOutRoot, setMeasureOutRoot } from '../ui.js';
+import { h, guard, toast, pickFile, EXT, formDialog, confirmDialog, DATA_DIR, measureOutRoot, setMeasureOutRoot, pathTail } from '../ui.js';
 import { Stage, Transport, FrameSource } from '../stage.js';
 import { drawLabel, COCO17_EDGES } from '../skeleton.js';
 
@@ -280,7 +280,7 @@ export default {
       }
       if (!res) { setStatus('Error: not saved'); return; }
       setStatus(`Saved: ${S.fighter} (frame ${frame})`);
-      toast(`Saved ${res.path.split('/').slice(-2).join('/')}`, 'ok');
+      toast(`Saved ${pathTail(res.path, 2)}`, 'ok');
       refreshSaved();
     }
 

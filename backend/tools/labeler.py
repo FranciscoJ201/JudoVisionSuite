@@ -145,9 +145,10 @@ def _inside_data(path):
         bool: True if the path is inside the suite's data folder (the only place
         the Labeler writes to or deletes from).
     """
-    root = os.path.realpath(CONFIG["data_dir"])
-    p = os.path.realpath(path)
-    return p == root or p.startswith(root + os.sep)
+    # normcase: Windows paths ignore upper / lower case
+    root = os.path.normcase(os.path.realpath(CONFIG["data_dir"]))
+    p = os.path.normcase(os.path.realpath(path))
+    return p == root or p.startswith(root.rstrip(os.sep) + os.sep)
 
 
 # ---------------------------------------------------------------------------

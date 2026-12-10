@@ -4,7 +4,7 @@
  * where to save. Python writes the files (``/api/scoring/export``).
  */
 import * as api from '../../api.js';
-import { h, guard, toast, openModal, closeModal, saveAs } from '../../ui.js';
+import { h, guard, toast, openModal, closeModal, saveAs, basename } from '../../ui.js';
 
 /**
  * Ask what to export, then where, then export.
@@ -40,5 +40,5 @@ export async function exportDialog(shared, preselect) {
     defaultDir: `${shared.project.path}/exports`, defaultName: `${base}.${fmt.value}` });
   if (!out) return;
   const r = await guard(() => api.post('/api/scoring/export', { slug: shared.slug, uids, out_path: out, fmt: fmt.value, kind: kind.value }));
-  if (r) toast(`Exported ${r.rows.join(' + ')} row(s): ${r.files.map((f) => f.split('/').pop()).join(', ')}`, 'ok', 7000);
+  if (r) toast(`Exported ${r.rows.join(' + ')} row(s): ${r.files.map((f) => basename(f)).join(', ')}`, 'ok', 7000);
 }

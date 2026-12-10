@@ -12,7 +12,7 @@ service or internet connection is needed, except to download models in the **Mod
 
 ## Install
 
-You need **Python 3.10 or newer** (tested with 3.11 on macOS; Linux should work, Windows is untested).
+You need **Python 3.10 or newer** (tested with 3.11 on macOS and on Windows; Linux should work).
 
 ```bash
 git clone https://github.com/FranciscoJ201/JudoVisionSuite.git
@@ -58,7 +58,8 @@ open in your browser can't use it. Your videos and results stay in the folders y
    - **`☁`** means the file is in cloud storage (e.g. iCloud) and downloads the first time it's used.
 3. Long tasks (tracking, rendering, training) run in the background. **Jobs** (top right) shows progress and logs, and can cancel them.
 4. Files are opened with the suite's own file browser, because browsers don't give programs the real path of a file.
-   Its sidebar has shortcuts to the suite's data folder, the folder the suite is in (shown by its name) and your home folder;
+   Its sidebar has shortcuts to the suite's data folder, the folder the suite is in (shown by its name), your home folder
+   and, on Windows, every drive (C:, D:, …);
    add more under `browse_roots` in `config.json`.
 5. **Exports ask where to save.** Frame-range JSON, overlay MP4 and the distances CSV open a
    **Save as** dialog. It starts in the suite's usual folder (or the last folder you used for that kind of file)

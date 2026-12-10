@@ -9,7 +9,7 @@
  * renamed here.
  */
 import * as api from '../../api.js';
-import { h, guard, toast, confirmDialog, pickFile, saveAs, DATA_DIR } from '../../ui.js';
+import { h, guard, toast, confirmDialog, pickFile, saveAs, DATA_DIR, basename } from '../../ui.js';
 import { clone, uid, fieldsDialog } from './common.js';
 
 const PALETTE = ['#e8604f', '#4da3ff', '#3ccf8e', '#ffb547', '#b37feb', '#2ec4b0', '#ff7eb6', '#c9b458', '#8fd3ff', '#ff9f40', '#9be15d', '#f06595'];
@@ -250,7 +250,7 @@ export default {
       const p = await pickFile({ title: 'Ethogram file (.json)', exts: ['.json'], memoryKey: 'ethogram' });
       if (!p) return;
       const r = await guard(() => api.post('/api/scoring/ethogram/read', { path: p }));
-      if (r) loadIntoDraft(r.ethogram, p.split('/').pop());
+      if (r) loadIntoDraft(r.ethogram, basename(p));
     }
 
     /** Write the saved ethogram to a file. */

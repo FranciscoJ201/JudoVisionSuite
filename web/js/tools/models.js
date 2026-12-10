@@ -13,7 +13,7 @@
  * through ``ctx.reloadModels()`` after every change.
  */
 import * as api from '../api.js';
-import { h, guard, toast, pickFile, runJob, confirmDialog, formDialog } from '../ui.js';
+import { h, guard, toast, pickFile, runJob, confirmDialog, formDialog, basename } from '../ui.js';
 
 const MODEL_EXTS = ['.pt', '.onnx', '.engine'];
 const SIZE_HINT = { n: 'nano', s: 'small', m: 'medium', l: 'large', x: 'extra large' };
@@ -150,7 +150,7 @@ export default {
       const p = await pickFile({ title: 'Model file to add (.pt / .onnx / .engine)', exts: MODEL_EXTS, memoryKey: 'modelfile' });
       if (!p) return;
       const v = await formDialog('Add model', [
-        { key: 'name', label: 'Name in models folder', value: p.split('/').pop() },
+        { key: 'name', label: 'Name in models folder', value: basename(p) },
       ], 'Add');
       if (!v) return;
       let r = await guard(() => api.post('/api/models/add', { path: p, name: v.name }));

@@ -3,6 +3,37 @@
 Each entry lists the files changed and what changed. Fixes to behaviour inherited from the
 original projects are marked **[fix]**, with the original file named.
 
+## 2026-12-10: Windows paths
+
+- **Bug (Windows):** picking a video and then opening the file picker again failed with "not a
+  directory". The picker remembered the last folder by cutting the file path at the last "/", but
+  Windows paths use "\\", so it stored the file itself.
+- **`web/js/ui.js` (`pickFile`):**
+  - It remembers the folder it is showing.
+  - Save as builds paths with the separator Python reports (new `sep` from `/api/fs/list`), and the
+    "already exists" check ignores case on Windows.
+  - New `pathTail()` / `basename()` split on "/" and "\\". They replace 11 `split('/')` uses in
+    `models.js`, `limbs.js`, `viewer.js`, `labeler.js` and the scoring views.
+  - Before this, on Windows a new scoring observation was named after the full path, and "Add model
+    file…" suggested the full path as the model name.
+- **`backend/fsbrowse.py`:**
+  - A path that is a file lists its folder, so a bad remembered path from before heals itself.
+  - On Windows every existing drive (C:\\, D:\\, …) is a sidebar shortcut.
+  - Returns `sep`.
+- **`backend/config.py` `same_path()`:** compares paths ignoring case and "/" vs "\\" on Windows
+  (`os.path.normcase`). Used in:
+  - `pose_viewer`: previous-tracking match and the render-over-source guard.
+  - `model_store`: the "already in the models folder" check.
+  - `labeler._inside_data`.
+- **Verified on this Mac:**
+  - Path helpers with Windows-style paths (file names, last two parts, mixed separators, joins at a
+    folder and at a drive root).
+  - A stale remembered *file* path now opens its folder without an error.
+  - The picker remembers the folder.
+  - Windows path comparison (ntpath) and drive listing, simulated.
+  - Mac behavior unchanged: observation default name, Save as export.
+  - Real Windows behavior is still to be confirmed on a Windows PC.
+
 ## 2026-12-10: Events timeline no longer draws over itself
 
 - **Bug:** in Behavior Scoring → Events, panning, zooming or dragging the overview strip left the

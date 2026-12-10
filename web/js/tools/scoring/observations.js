@@ -7,7 +7,7 @@
  * the Code view. Removed observations go to data/scoring/trash.
  */
 import * as api from '../../api.js';
-import { h, guard, toast, confirmDialog, pickFile, EXT } from '../../ui.js';
+import { h, guard, toast, confirmDialog, pickFile, EXT, basename } from '../../ui.js';
 import { fieldsDialog, fmtTime, nowStamp } from './common.js';
 import { exportDialog } from './exporter.js';
 
@@ -102,7 +102,7 @@ export default {
     async function createMedia() {
       const p = await pickFile({ title: 'Video or audio file to code', exts: MEDIA_EXTS, memoryKey: 'scoring-media' });
       if (!p) return;
-      const stem = p.split('/').pop().replace(/\.[^.]+$/, '');
+      const stem = basename(p).replace(/\.[^.]+$/, '');
       const v = await fieldsDialog('New observation', detailFields({ name: stem }), 'Create');
       if (!v) return;
       const r = await guard(() => api.post('/api/scoring/obs/create', { slug: shared.slug, type: 'media', media_path: p, ...splitValues(v) }));

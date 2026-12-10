@@ -20,7 +20,7 @@ import os
 import shutil
 import time
 
-from ..config import data_path
+from ..config import data_path, same_path
 from ..models import MODEL_EXTS, _models_dir, forget, list_models
 
 ASSET_REPO = "ultralytics/assets"
@@ -152,7 +152,7 @@ def add_model(src_path, new_name="", overwrite=False):
     if not name.lower().endswith(MODEL_EXTS):
         name += ext
     dst = os.path.join(_models_dir(), name)
-    if os.path.abspath(src_path) == os.path.abspath(dst):
+    if same_path(src_path, dst):
         return {"name": name, "path": dst, "exists": False}   # already in the models folder
     if os.path.exists(dst) and not overwrite:
         return {"name": name, "path": dst, "exists": True}

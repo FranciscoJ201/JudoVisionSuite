@@ -113,3 +113,18 @@ def output_path(default_path, out_path=None, ext=None):
     if not os.path.isdir(os.path.dirname(p)):
         raise ValueError(f"Folder does not exist: {os.path.dirname(p)}")
     return p
+
+
+def same_path(a, b):
+    """
+    True when two paths point at the same file or folder, ignoring the
+    differences Windows ignores (upper / lower case, "/" vs "\\").
+
+    Args:
+        a (str): A path.
+        b (str): Another path.
+
+    Returns:
+        bool: Whether they are the same location.
+    """
+    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))

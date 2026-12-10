@@ -19,7 +19,7 @@
  * selected box to move the whole item.
  */
 import * as api from '../api.js';
-import { h, guard, toast, pickFile, EXT, formDialog, confirmDialog, runJob, fmtSize } from '../ui.js';
+import { h, guard, toast, pickFile, EXT, formDialog, confirmDialog, runJob, fmtSize, basename } from '../ui.js';
 import { Stage, Transport, FrameSource } from '../stage.js';
 import { KEYPOINT_NAMES, COCO17_EDGES } from '../skeleton.js';
 
@@ -545,7 +545,7 @@ export default {
       const r = await guard(() => api.post('/api/labeler/save', { video_path: S.video.path, frame: f, task: S.mode, annotations: S.anns }));
       if (!r) return false;
       S.saved[S.mode] = r.saved; S.drafts.delete(`${S.mode}:${f}`); S.dirty = false; S.source = 'saved';
-      setStatus(`Saved: ${r.label_path.split('/').pop()} (${r.count} item(s)) ✅`);
+      setStatus(`Saved: ${basename(r.label_path)} (${r.count} item(s)) ✅`);
       renderSaved(); refreshClasses(); refreshVideoCounts();
       return true;
     }
@@ -796,7 +796,7 @@ export default {
         (info.dest_exists ? '\n\nA split already exists there and will be deleted and rebuilt.' : '');
       if (!(await confirmDialog('Build split?', msg, info.dest_exists ? 'Replace split' : 'Build', info.dest_exists))) return;
       const r = await runJob(api.post('/api/labeler/split', { task, train_ratio: Number(ratioIn.value), seed: seedIn.value, overwrite: info.dest_exists }), jobEl);
-      if (r) toast(`Split ready: ${r.train} train / ${r.val} val. YAML: ${r.yaml.split('/').pop()}`, 'ok');
+      if (r) toast(`Split ready: ${r.train} train / ${r.val} val. YAML: ${basename(r.yaml)}`, 'ok');
     }
 
     /** Train on the split with the top-bar model as base weights. */
